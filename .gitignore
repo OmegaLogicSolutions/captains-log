@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+.vs/
+TestResults/
+*.user
+*.suo
+/output/
+/state/
+Journal*.log
+Journal*.LOG
+/Elite Dangerous/
+/Elite Dangerous Demo/
+/local-data/
