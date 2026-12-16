@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CaptainLog.Journals/CaptainLog.Journals.csproj" />
+    <InternalsVisibleTo Include="CaptainLog.Tests" />
+  </ItemGroup>
+</Project>

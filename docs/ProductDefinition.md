@@ -89,7 +89,7 @@ Do not assume that available journals represent the complete history of a Comman
 
 Organize meaningful gameplay activities into chronological daily entries.
 
-Use the computer's local timezone to determine calendar-day boundaries. Preserve original UTC timestamps internally.
+Use the computer's local timezone for the gameplay starting date. Assignment 007 keeps an execution together across midnight and continues the date after restarts within one hour. Preserve original UTC timestamps internally.
 
 Journal file boundaries must not determine narrative boundaries.
 
@@ -491,7 +491,7 @@ Specific persistence formats, file organization, state representations, and reco
 
 Journal data contains Commander names and FID values.
 
-FID is provisionally understood to identify a Frontier account. Commander names identify the playable character for display and historical context.
+FID identifies a Frontier account. Commander names identify the playable character for display and historical context.
 
 Neither field should be assumed to uniquely identify an uninterrupted career without supporting evidence.
 
@@ -503,7 +503,7 @@ The project owner has confirmed that intentional career resets occurred before s
 
 This provides an actual example of career resets within the development dataset.
 
-The precise semantics of individual NewCommander events still require investigation.
+Assignment 007 treats each unseen NewCommander as a career boundary, coalescing matching initial identification. Incomplete histories begin with the first observed identity.
 
 ### Requirements
 

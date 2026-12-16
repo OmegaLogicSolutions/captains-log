@@ -8,8 +8,8 @@ This register separates approved decisions from questions that still affect requ
 - Order journals by filename timestamp and numerical part. Preserve physical record order and report filename ambiguities.
 - Keep unknown events and readable events with unusable timestamps available. Diagnose invalid records and distinguish file-level failures from individual record rejections.
 - M0 can reread journals each run. Persistent tracking and derived results belong to future chronicle work. Schema inventory, sidecars, and report generation are outside M0.
-- Journal files can span sessions and dates. M1 uses local calendar days and retains source UTC timestamps. Menu returns and idle traffic alone do not determine file completion or meaningful activity.
-- The owner confirmed intentional career resets. The mapping of individual `NewCommander` records remains unresolved.
+- Journal files can span sessions and dates. M1 uses local gameplay start dates and retains source UTC timestamps. Menu returns and idle traffic alone do not determine file completion or meaningful activity.
+- Assignment 007 confirms FID as account identity and NewCommander as a career boundary. A matching initial identity shares that initialization. The gameplay day continues across menu returns, rollover, midnight and restarts within one hour. See [requirements](Requirements.md).
 
 ## Nonblocking lifecycle questions
 
@@ -19,8 +19,6 @@ The owner identified size-based rollover, multipart behavior, involuntary networ
 
 | Question | Observed basis | Why it matters |
 |---|---|---|
-| What do individual `NewCommander` events signify, and how can confirmed career boundaries and relationships between accounts, characters, and careers be established? | The owner confirmed intentional resets. Two creation records and one distinct account identifier were observed. Account identifier semantics remain provisional. | Historical results must be attributed to the right career without carrying ranks, counters, or fleet ownership across confirmed resets. |
-| How should interrupted sessions and same-day gameplay instances be interpreted for the chronicle? | Five demo files end on events other than `Shutdown`, and the owner observed multiple gameplay instances in one file. | Reconstructing activity context requires more than file boundaries. |
 | Which repeated lines represent separate actions in the chronicle? How should same-second records across files be ordered? | Second-resolution timestamps and 2,605 exact adjacent repeats were observed. | Counting each line or deduplicating by timestamp and payload can both distort activity totals. |
 | Which event shapes change by build, subtype, locale, expansion, or game mode? | Several payloads have optional fields. The demo covers seven versions and one language and expansion setting. | A catalogue needs to describe observed variants while preserving unfamiliar or missing data in other collections. |
 | How should currently observed sidecars be attached to journal history? | Nine sidecars match by event and timestamp. The demo holds one copy of each sidecar. `Status` has no matching journal event. | Incorrect joins can apply current inventory, station listings, or transient state to unrelated past activity. |

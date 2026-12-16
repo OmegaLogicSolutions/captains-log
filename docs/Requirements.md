@@ -13,3 +13,20 @@ Assignment 006 supersedes the former Journal Inventory Utility scope.
 | Verification | Build and test with .NET 10. Compare demo results to the [discovery baseline](JournalDiscovery.md), accounting for eligibility and any corpus changes. |
 
 Recursive schema inventory, cargo and engineering inventory analysis, station listings, sidecars, persistent state and recovery, HTML reports, live monitoring, historical interpretation, narratives, career segmentation, and campaign reconstruction are outside M0. Persistent historical state is deferred until interpreted results need retention.
+
+## Assignment 007 — M1A and M1B
+
+These decisions supersede earlier M1 assumptions.
+
+- Maintain independent careers per FID. Names are display labels. Initialize on first evidence and each unseen NewCommander, merging matching initial identification. Never claim the first observation is the career start. Allocate filesystem-safe, case-preserving directories with hyphens for spaces and suffixes starting at _2.
+- Apply M0 eligibility and ordering. Skip committed filenames before opening any source, even for tail checks. Commit a whole batch across careers. Preserve history when files disappear. Only explicit rebuilds replace history from available sources.
+- Group by local gameplay start date. Keep the date through midnight, menu returns and multipart rollover. Continue on the same date or when at most one hour separates a new execution from the previous applicable valid event, regardless of termination. Keep UTC times. Omit empty days.
+- Combine finalized results with a provisional latest day for display. Finalize once when gameplay advances. Retain finished entries and details, breadcrumbs, vessel profiles and cumulative results. Keep temporary activities only for the working day.
+- Record ordered visits including repeats, distinguish snapshots and carrier travel from FSD jumps, and sum only recorded FSD distances. Count visits and distinct systems separately. Attribute jumps and distance to identifiable vessels within a career. Keep last known vessel names, types and location.
+- Produce one offline HTML chronicle per career with recorded statistics and vessel profiles collapsed, history open, newest days first and reversible day order. Include daily vessels, summaries, deterministic local prose and expandable source-ordered details. Escape journal content.
+
+### Assignment 007A refinements
+
+Keep individual identity independent of mutable names and localized models. Separate profile observations, occupancy, deployed vehicles, parent ships, planetary proximity and surface context. Auxiliary vehicles show their role without FSD statistics. Preserve uncertainty when control is unknown.
+
+Capture origins before confirmed travel. The collapsed itinerary lists only interstellar passages in physical order, showing dated UTC times to seconds, known endpoints and either recorded distance or carrier passage. Display distances to two decimals without rounding stored values. Keep diagnostic references and internal identifiers out of ordinary presentation.

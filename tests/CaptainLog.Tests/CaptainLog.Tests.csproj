@@ -10,4 +10,7 @@
     <ProjectReference Include="../../src/CaptainLog.Diagnostics/CaptainLog.Diagnostics.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CaptainLog.Chronicle\CaptainLog.Chronicle.csproj" />
+  </ItemGroup>
 </Project>

@@ -9,7 +9,28 @@ dotnet build CaptainLog.sln
 dotnet test CaptainLog.sln --no-build
 ```
 
-## Run against the demo dataset
+## Generate a travel chronicle
+
+Use .NET 10 and PowerShell from the repository root. Supply a journal directory and a dedicated private output directory. Use the same output for subsequent runs of the same collection.
+
+```powershell
+$demo = Join-Path $env:USERPROFILE 'Saved Games\Frontier Developments\Elite Dangerous Demo'
+dotnet run -c Release --project src/CaptainLog.Chronicle -- "$demo" ./output
+```
+
+Open `output/careers/<career>/chronicle.html` locally. Expand profiles, statistics and route details or reverse the order of days. Repeat the command to add newly eligible journals. Older sources need not remain available. Keep all output private, including state, temporary files and previous reports.
+
+Assignment 007A uses snapshot version 2. Version 1 requires the explicit rebuild below. Daily headings use local gameplay dates. Expand the interstellar itinerary for dated UTC times, jump endpoints, carrier passages and distances rounded for display. Auxiliary vehicles have separate profile labels.
+
+**Rebuilding replaces recorded history using only currently available eligible journals.** Back up output first if earlier sources may be missing.
+
+```powershell
+dotnet run -c Release --project src/CaptainLog.Chronicle -- "$demo" ./output --rebuild
+```
+
+Exit 1 indicates failure. Review diagnostics and rerun normally to repair reports from committed state. Invalid arguments return 2. Earlier files discovered out of order require source review and a rebuild. See [architecture](docs/Architecture.md) for storage and time limitations.
+
+## Run M0 diagnostics against the demo dataset
 
 ```powershell
 $demo = Join-Path $env:USERPROFILE 'Saved Games\Frontier Developments\Elite Dangerous Demo'
