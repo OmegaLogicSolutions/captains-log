@@ -69,7 +69,7 @@ internal static class LocationContext
             career.OnSurface = kind == "Touchdown" || data.Flag("Landed") ||
                 (kind is "Disembark" or "Embark" && data.Flag("OnPlanet"));
         }
-        career.Location = data.Text("StationName") ?? body ?? career.Location;
+        career.Location = Fields.Display(data, "StationName") ?? body ?? career.Location;
         if (changed || jump || kind is "Docked" or "Touchdown" or "Liftoff")
         {
             TravelInterpreter.Record(career, record, origin, changed || jump, diagnostics);

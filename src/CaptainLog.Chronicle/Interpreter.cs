@@ -38,6 +38,10 @@ internal sealed class Interpreter(History history, TimeZoneInfo zone, TextWriter
         {
             if (career.Execution != history.Execution || !career.GameplayDate.HasValue)
             {
+                if (career.Execution != history.Execution)
+                {
+                    career.Context.ConflictZone = null;
+                }
                 DateOnly date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(time, zone).DateTime);
                 if (career.LastTime is not DateTimeOffset last || time < last || time - last > TimeSpan.FromHours(1)
                     || !career.GameplayDate.HasValue)
@@ -51,6 +55,11 @@ internal sealed class Interpreter(History history, TimeZoneInfo zone, TextWriter
 
         career.LastEvent = record.EventName;
         long? vessel = VesselProfiles.Observe(career, record);
+        // Loss and rebuy evidence needs control as it stood before the event.
+        if (career.Execution == history.Execution)
+        {
+            new ActivityInterpreter(career, record, diagnostics).Read(vessel);
+        }
         career.Control.Apply(record, vessel, career.Fleet);
         if (career.Execution == history.Execution)
         {
@@ -69,6 +78,11 @@ internal sealed class Interpreter(History history, TimeZoneInfo zone, TextWriter
             Totals daily = previous.Summarize();
             career.Finalized.Include(daily);
             career.Entries.Add(Report.Complete(career, previous, daily));
+            // Finalized purchases cannot be reclassified. Keep just the latest hint per commodity.
+            foreach (List<PurchaseContext> hints in career.Context.Purchases.Values)
+            {
+                hints.RemoveRange(0, hints.Count - 1);
+            }
             career.Working = null;
         }
         career.GameplayDate = date;
@@ -104,6 +118,21 @@ internal sealed class Interpreter(History history, TimeZoneInfo zone, TextWriter
 
 internal static class Fields
 {
+    public static long? NonNegative(JsonElement data, string key) =>
+        data.TryGetProperty(key, out JsonElement field) && field.ValueKind == JsonValueKind.Number &&
+        field.TryGetInt64(out long id) && id >= 0 ? id : null;
+
+    public static string? Display(JsonElement data, string key)
+    {
+        string? name = data.Text(key + "_Localised") ?? data.Text(key);
+        if (name?.StartsWith('$') != true)
+        {
+            return name;
+        }
+        string suffix = name.Split(';').Last().Trim();
+        return suffix.Length > 0 ? suffix : name.Trim('$', ';').Replace("_name", "").Replace('_', ' ');
+    }
+
     public static string? Text(this JsonElement data, string key)
     {
         if (data.TryGetProperty(key, out JsonElement value) && value.ValueKind == JsonValueKind.String)

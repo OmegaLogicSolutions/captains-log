@@ -1,0 +1,89 @@
+using static CaptainLog.Chronicle.ActionKind;
+using static CaptainLog.Chronicle.Report;
+
+namespace CaptainLog.Chronicle;
+
+internal static class ActivityNarrative
+{
+    public static string Describe(Career career, ActivityBlock block)
+    {
+        Activity first = block.First;
+        string vessel = VesselReference(career, first.Evidence.Vessel, first.ShipLabel, first.Named);
+        string mode = first.OnFoot ? " on foot" : vessel.Length == 0 ? "" : $" aboard {vessel}";
+        string subject = "The Commander";
+        Dictionary<ActionKind, Measure> counts = block.Summary.Counts;
+        Measure purchases = counts.GetValueOrDefault(Purchase);
+        Measure sales = counts.GetValueOrDefault(MarketSale);
+        Measure deliveries = counts.GetValueOrDefault(Delivery);
+        string? location = Place(first.SystemName, first.Place);
+        string where = location == null ? "" : $" at {Encode(location)}";
+        switch (block.Type)
+        {
+            case ActivityType.Construction when deliveries.Count > 0:
+                string destination = string.Join(", ", block.Items.Where(a => a.Kind == Delivery)
+                    .Select(a => Place(a.SystemName, a.Place)).OfType<string>().Distinct().Select(Encode));
+                string to = destination.Length == 0 ? "" : $" to {destination}";
+                return $"{subject} delivered {deliveries.Quantity:N0} t of construction materials{to}{mode} in {Count(deliveries.Count, "delivery", "deliveries")}.";
+            case ActivityType.Carrier when sales.Count > 0:
+                string carriers = string.Join(", ", block.Items.Where(a => a.Kind == MarketSale)
+                    .Select(a => a.Site?.Station ?? "a fleet carrier").Distinct().Select(Encode));
+                return $"{subject} made {Count(sales.Count, "delivery", "deliveries")} to {carriers}{mode}, selling {sales.Quantity:N0} t{Money(sales)}.";
+            case ActivityType.Commerce when sales.Count > 0:
+                return $"{subject} sold {sales.Quantity:N0} t of commodities{mode}{Money(sales)}.";
+            case ActivityType.Combat:
+                List<string> awards = [];
+                foreach ((ActionKind kind, Measure value) in counts)
+                {
+                    if (kind is Participation or CreditedDestruction)
+                    {
+                        continue;
+                    }
+                    string noun = kind switch
+                    {
+                        Bond when counts.ContainsKey(CreditedDestruction) => "credited enemy ship destruction",
+                        Bond => "combat bond",
+                        CapitalBond => "capital ship bond",
+                        Bounty => "bounty award",
+                        _ => "confirmed PvP kill"
+                    };
+                    awards.Add(Count(value.Count, noun) + Money(value));
+                }
+                return $"{subject} recorded {string.Join(", ", awards)}{mode}{where}.";
+            case ActivityType.Equipment:
+                string target = vessel.Length == 0 ? "" : $" for {vessel}";
+                if (block.Items.Count == 1 && first.Kind == Outfitting)
+                {
+                    return $"{subject} purchased {Encode(first.Description ?? "a module")}{target}.";
+                }
+                return $"{subject} made {Count(block.Items.Count, "outfitting change")}{mode}.";
+            case ActivityType.EngineeringWork:
+                string work = block.Items.Select(a => a.Modification!.Instance).Distinct().Count() == 1
+                    ? $" — {Encode(ActivityReport.EngineeringSummary(block.Items))}" : "";
+                return $"{subject} completed engineering work{mode}{work}.";
+            case ActivityType.Milestone:
+                string detail = Encode(first.Description);
+                return first.Kind switch
+                {
+                    Promotion => $"{subject} earned a promotion in {detail}.",
+                    PowerRank => $"{subject} recorded a Powerplay standing with {detail}.",
+                    GoalReward => $"{subject} received a community goal reward{Money(counts[first.Kind])}.",
+                    Death => $"{subject} died{mode}.",
+                    Destruction => vessel.Length == 0 ? "The ship was destroyed." : $"The loss of {vessel} was recorded.",
+                    Rebuy => $"{subject} selected an insurance rebuy{Money(counts[first.Kind])}.",
+                    Sale => $"{subject} sold {(vessel.Length == 0 ? "a vessel" : vessel)}.",
+                    Acquisition => $"{subject} acquired {(vessel.Length == 0 ? "a vessel" : vessel)}.",
+                    Naming => $"{subject} set vessel details to {detail}.",
+                    _ => Encode(ActivityReport.Detail(first.Kind, first.Description, first.Credits)) + where + "."
+                };
+            default:
+                string commodity = purchases.Count == 1 ? first.Description ?? "commodities" : "commodities";
+                return $"{subject} purchased {purchases.Quantity:N0} t of {Encode(commodity)}{where}{Money(purchases)}{mode}.";
+        }
+    }
+
+    private static string Money(Measure total) =>
+        total.MissingValues == 0 ? $" for {total.Credits:N0} credits" : "";
+
+    private static string Count(int count, string noun, string? plural = null) =>
+        count == 1 ? $"one {noun}" : $"{count:N0} {plural ?? noun + "s"}";
+}

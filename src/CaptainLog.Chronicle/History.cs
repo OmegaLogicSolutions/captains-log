@@ -41,6 +41,7 @@ internal sealed record Career(string Fid, string Name, string Directory)
     public string? Location { get; set; }
     public string? NearbyBody { get; set; }
     public bool OnSurface { get; set; }
+    public ActivityContext Context { get; init; } = new();
     public Occupancy Control { get; init; } = new();
     public Dictionary<long, Vessel> Fleet { get; init; } = [];
     public DateOnly? GameplayDate { get; set; }
@@ -60,17 +61,19 @@ internal sealed class Vessel
 
     public string? Localized { get; set; }
     public string? Ident { get; set; }
+    public HashSet<long> Parents { get; init; } = [];
     public bool Auxiliary { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string Model => Localized ?? (Type is string type && type.All(char.IsLetter)
         ? char.ToUpperInvariant(type[0]) + type[1..].ToLowerInvariant() : "Unknown model");
     [System.Text.Json.Serialization.JsonIgnore]
-    public string Label => Auxiliary && Name != null && Name != Model ? $"{Name} — {Model}" : Name ?? Model;
+    public string Label => Name ?? Model;
+    public bool Sold { get; set; }
 }
 
 internal sealed record Travel(RecordSource Source, DateTimeOffset? Time, string Kind,
-    string? Origin, string? SystemName, string? Place, long? Ship, string? ShipLabel, decimal? Distance, bool Visit);
+    string? Origin, string? SystemName, string? Place, long? Ship, string? ShipLabel, decimal? Distance, bool Visit, bool Named);
 
 internal sealed record Entry(DateOnly Date, string Html, List<Evidence> Sources);
 
@@ -78,6 +81,8 @@ internal sealed record Evidence(RecordSource Source, DateTimeOffset? Time, long?
 
 internal sealed record Day(DateOnly Date, List<Travel> Route)
 {
+    public List<Activity> Activities { get; init; } = [];
+
     public Totals Summarize()
     {
         Totals totals = new();
@@ -98,6 +103,14 @@ internal sealed record Day(DateOnly Date, List<Travel> Route)
                 }
             }
         }
+        foreach (Activity item in Activities)
+        {
+            totals.Actions.Record(item);
+            if (item.Evidence.Vessel is long id)
+            {
+                totals.ForShip(id).Record(item, true);
+            }
+        }
         return totals;
     }
 }
@@ -110,6 +123,12 @@ internal readonly record struct Mileage(int Jumps, decimal Distance, int Missing
 
 internal sealed class Totals
 {
+    public Accomplishments Actions { get; init; } = new();
+    public Dictionary<long, Accomplishments> ShipActions { get; init; } = [];
+
+    public Accomplishments ForShip(long id) => ShipActions.TryGetValue(id, out Accomplishments? actions)
+        ? actions : ShipActions[id] = new();
+
     public int Visits { get; set; }
     public HashSet<string> Systems { get; init; } = [];
     public Mileage Travel { get; set; }
@@ -117,6 +136,11 @@ internal sealed class Totals
 
     public void Include(Totals other)
     {
+        Actions.Include(other.Actions);
+        foreach ((long id, Accomplishments actions) in other.ShipActions)
+        {
+            ForShip(id).Include(actions);
+        }
         Visits += other.Visits;
         Systems.UnionWith(other.Systems);
         Travel += other.Travel;

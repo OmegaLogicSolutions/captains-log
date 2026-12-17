@@ -40,6 +40,6 @@ internal static class TravelInterpreter
         }
         career.Working ??= new Day(date, []);
         career.Working.Route.Add(new Travel(record.Source, record.Timestamp, kind, origin, career.SystemName,
-            career.Location, ship, ship is long id ? career.Fleet[id].Label : null, distance, visit));
+            career.Location, ship, ship is long id ? career.Fleet[id].Label : null, distance, visit, ship is long key && career.Fleet[key].Name != null));
     }
 }

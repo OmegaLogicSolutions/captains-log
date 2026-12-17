@@ -2,7 +2,7 @@ using CaptainLog.Chronicle;
 
 namespace CaptainLog.Tests;
 
-public sealed class ChronicleTests : IDisposable
+public sealed partial class ChronicleTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory().FullName;
     private readonly Processor _processor = new(TimeZoneInfo.Utc, TextWriter.Null);
@@ -102,7 +102,7 @@ public sealed class ChronicleTests : IDisposable
             "\"event\":\"CarrierJump\",\"StarSystem\":\"Alpha\"", Landing, Jump, Shutdown);
         Career career = Run().Careers.Single();
         string html = Report.Render(career);
-        Assert.Contains("2026-01-01 01:00:00 — Unknown origin → Beta — 1,234.57 LY", html);
+        Assert.Contains("2026-01-01 01:00 — Unknown origin → Beta — 1,234.57 LY", html);
         Assert.Contains("Beta → Alpha — Fleet carrier", html);
         Assert.Contains("Alpha → Beta — 12.50 LY", html);
         Assert.Equal(1247.067m, career.Working!.Summarize().Travel.Distance);
@@ -123,7 +123,7 @@ public sealed class ChronicleTests : IDisposable
         Career career = Run().Careers.Single();
         Assert.Equal(2, career.Working!.Date.Day);
         Assert.Equal(2, career.Finalized.Travel.Jumps);
-        Assert.Contains("2026-01-02 01:00:00", career.Entries.Single().Html);
+        Assert.Contains("2026-01-02 01:00", career.Entries.Single().Html);
     }
 
     [Theory]
@@ -154,7 +154,7 @@ public sealed class ChronicleTests : IDisposable
         Write(1, 1, 1, Parent, Launch, "\"event\":\"Loadout\",\"ShipID\":19,\"ShipName\":\"Scout\",\"Ship\":\"Lander01\"",
             Landing, Dock + ",\"SRVType_Localised\":\"Nomad\"", Shutdown);
         Career career = Run().Careers.Single();
-        Assert.Equal("Scout — Nomad", career.Working!.Route.Single().ShipLabel);
+        Assert.Equal("Scout", career.Working!.Route.Single().ShipLabel);
         Assert.Contains("Scout — Nomad</strong><br>Auxiliary vehicle</p>", Report.Render(career));
     }
 
@@ -285,9 +285,9 @@ public sealed class ChronicleTests : IDisposable
             "\"event\":\"CarrierJump\",\"StarSystem\":\"Gamma\"",
             "\"event\":\"SetUserShipName\",\"ShipID\":1,\"UserShipName\":\"Second\"", Jump, Shutdown);
         string html = Report.Render(Run().Careers.Single());
-        int first = html.IndexOf("Aboard First", StringComparison.Ordinal);
+        int first = html.IndexOf("Aboard the <a href=\"#vessel-1\"><i>First</i>", StringComparison.Ordinal);
         int carrier = html.IndexOf("fleet carrier", StringComparison.Ordinal);
-        int second = html.IndexOf("Aboard Second", StringComparison.Ordinal);
+        int second = html.IndexOf("Aboard the <a href=\"#vessel-1\"><i>Second</i>", StringComparison.Ordinal);
         Assert.True(first >= 0 && first < carrier && carrier < second);
     }
 

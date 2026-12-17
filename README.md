@@ -9,7 +9,7 @@ dotnet build CaptainLog.sln
 dotnet test CaptainLog.sln --no-build
 ```
 
-## Generate a travel chronicle
+## Generate a career chronicle
 
 Use .NET 10 and PowerShell from the repository root. Supply a journal directory and a dedicated private output directory. Use the same output for subsequent runs of the same collection.
 
@@ -18,9 +18,9 @@ $demo = Join-Path $env:USERPROFILE 'Saved Games\Frontier Developments\Elite Dang
 dotnet run -c Release --project src/CaptainLog.Chronicle -- "$demo" ./output
 ```
 
-Open `output/careers/<career>/chronicle.html` locally. Expand profiles, statistics and route details or reverse the order of days. Repeat the command to add newly eligible journals. Older sources need not remain available. Keep all output private, including state, temporary files and previous reports.
+Open `output/careers/<career>/chronicle.html` locally. Expand vessel service histories, statistics, project contributions and daily activity details or reverse the order of days. Repeat the command to add newly eligible journals. Older sources need not remain available. Keep all output private, including state, temporary files and previous reports.
 
-Assignment 007A uses snapshot version 2. Version 1 requires the explicit rebuild below. Daily headings use local gameplay dates. Expand the interstellar itinerary for dated UTC times, jump endpoints, carrier passages and distances rounded for display. Auxiliary vehicles have separate profile labels.
+Assignment 008A uses snapshot version 4. Versions 1–3 require the explicit rebuild below. Daily headings use local gameplay dates. Expand the interstellar itinerary for dated UTC times, jump endpoints, carrier passages and distances rounded for display. Expand chronological activity blocks for UTC periods and breakdowns. Vessel links open the associated profile, including nested auxiliary vehicles and former vessels. See [interpretation and Demo checks](docs/Assignment008A.md) for coverage and limitations.
 
 **Rebuilding replaces recorded history using only currently available eligible journals.** Back up output first if earlier sources may be missing.
 

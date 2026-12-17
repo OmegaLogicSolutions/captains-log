@@ -48,6 +48,7 @@ internal sealed class Occupancy
                     Deployed = null;
                 }
                 break;
+            case "LaunchFighter":
             case "LaunchSRV":
             case "LaunchVessel":
                 Deployed = id;
@@ -57,6 +58,15 @@ internal sealed class Occupancy
                     OnFoot = false;
                 }
                 break;
+            case "FighterDestroyed":
+            case "SRVDestroyed":
+                if (Active == Deployed)
+                {
+                    Active = null;
+                }
+                Deployed = null;
+                break;
+            case "DockFighter" when id != null && id == Deployed:
             case "DockSRV" when id != null && id == Deployed:
                 if (Active == id)
                 {
@@ -70,7 +80,7 @@ internal sealed class Occupancy
                 LastSurfaceVessel = SurfaceVessel(data);
                 break;
             case "Died":
-                LostShip = Active == Parent ? Active : null;
+                LostShip = Active == Parent && !data.Flag("OnFoot") && !data.Flag("Taxi") && !data.Flag("Multicrew") ? Active : null;
                 AwaitingRebuyLoadout = false;
                 Active = Parent = Deployed = null;
                 OnFoot = false;

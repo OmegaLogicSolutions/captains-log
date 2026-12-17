@@ -7,7 +7,7 @@ internal static class Report
 {
     public const string Marker = "<!-- CaptainLog.Chronicle generated report -->";
 
-    private static string Encode(string? value) => WebUtility.HtmlEncode(value ?? "unknown");
+    internal static string Encode(string? value) => WebUtility.HtmlEncode(value ?? "unknown");
 
     private static string Distance(Mileage mileage) =>
         $"{mileage.Jumps} FSD {(mileage.Jumps == 1 ? "jump" : "jumps")} · {mileage.Distance:N2} LY recorded" +
@@ -38,18 +38,63 @@ internal static class Report
             summary,button{cursor:pointer;color:#87d9ec;font-weight:bold}
             button{background:#24364d;border:0;padding:.7rem;margin:1rem 0}
             small,li{color:#bdcedd}li{padding:.3rem}
+            a{color:inherit;text-decoration:underline dotted #87d9ec;text-underline-offset:.2em}
             </style><body>
             """);
         html.Append($"<h1>Captain’s Log · CMDR {Encode(career.Name)}</h1>");
         html.Append($"<p>Recorded history · {Encode(career.Directory)} · Available journals only</p>");
         html.Append($"<details><summary>Career statistics</summary><p>{Summary(totals)}</p>");
+        ActivityReport.Summary(html, totals.Actions, career.Context, true);
+        if (career.Context.Ranks.Count > 0)
+        {
+            html.Append("<h3>Last recorded ranks</h3>");
+            foreach ((string discipline, string rank) in career.Context.Ranks)
+            {
+                html.Append($"<p>{Encode(discipline)} · {Encode(rank)}</p>");
+            }
+        }
+        if (career.Context.HighestTransaction is decimal highest)
+        {
+            html.Append($"<p>Highest single trading transaction · {highest:N0} cr (statistics snapshot)</p>");
+        }
         html.Append($"Last known location · {Encode(Place(career.SystemName, career.Location))}</details>");
         html.Append("<details><summary>Vessel profiles</summary>");
-        foreach ((long id, Vessel vessel) in career.Fleet)
+        html.Append("<p>Current Fleet includes vessels without a recorded sale. Ownership may have changed.</p>");
+        foreach (bool sold in new[] { false, true })
         {
-            string label = vessel.Name == null ? vessel.Model : $"{vessel.Name} — {vessel.Model}";
-            string info = vessel.Auxiliary ? "Auxiliary vehicle" : Distance(totals.ByShip.GetValueOrDefault(id));
-            html.Append($"<p><strong>{Encode(label)}</strong><br>{info}</p>");
+            html.Append(sold ? "<details><summary>Former Vessels</summary>" : "<details open><summary>Current Fleet</summary>");
+            foreach ((long id, Vessel vessel) in career.Fleet.Where(p => !p.Value.Auxiliary && p.Value.Sold == sold))
+            {
+                string label = vessel.Name == null ? vessel.Model : $"{vessel.Name} — {vessel.Model}";
+                html.Append($"<details id=\"vessel-{id}\"><summary>{Encode(label)}{(vessel.Ident == null ? "" : " · " + Encode(vessel.Ident))}</summary>");
+                if (totals.ByShip.TryGetValue(id, out Mileage mileage))
+                {
+                    html.Append($"<p>{Distance(mileage)}</p>");
+                }
+                if (totals.ShipActions.TryGetValue(id, out Accomplishments? actions))
+                {
+                    ActivityReport.Summary(html, actions, career.Context, true);
+                }
+                foreach ((long childId, Vessel child) in career.Fleet.Where(p => p.Value.Auxiliary && p.Value.Parents.Contains(id)))
+                {
+                    if (child.Parents.First() == id)
+                    {
+                        string title = child.Name == null ? child.Model : $"{child.Name} — {child.Model}";
+                        html.Append($"<div id=\"vessel-{childId}\"><p><strong>{Encode(title)}</strong><br>Auxiliary vehicle</p>");
+                        if (totals.ShipActions.TryGetValue(childId, out Accomplishments? service))
+                        {
+                            ActivityReport.Summary(html, service, career.Context, true);
+                        }
+                        html.Append("</div>");
+                    }
+                    else
+                    {
+                        html.Append($"<p>{VesselReference(career, childId, child.Label, false)}<br>Auxiliary vehicle</p>");
+                    }
+                }
+                html.Append("</details>");
+            }
+            html.Append("</details>");
         }
         html.Append("""
             </details><details open><summary>Historical chronicle</summary>
@@ -62,6 +107,20 @@ internal static class Report
         return html.Append("""
             </main></details><script>
             const button=document.querySelector('#sort'), days=document.querySelector('main');
+            function reveal(hash) {
+              const profile=document.getElementById(hash.slice(1));
+              if(!profile) return;
+              for(let node=profile;node;node=node.parentElement) {
+                if(node.tagName==='DETAILS') node.open=true;
+              }
+              profile.scrollIntoView();
+            }
+            document.addEventListener('click',e=>{
+              const link=e.target.closest('a[href^="#vessel-"]');
+              if(link) reveal(link.hash);
+            });
+            window.addEventListener('hashchange',()=>reveal(location.hash));
+            reveal(location.hash);
             let newest=true;
             button.onclick=()=>{
               Array.from(days.children).reverse().forEach(day=>days.append(day));
@@ -72,18 +131,49 @@ internal static class Report
             """).ToString();
     }
 
+    internal static string VesselReference(Career career, long? ship, string? label, bool named)
+    {
+        if (label == null)
+        {
+            return "";
+        }
+        string text = named ? $"<i>{Encode(label)}</i>" : Encode(label);
+        if (ship is long id && career.Fleet.TryGetValue(id, out Vessel? vessel) &&
+            (!vessel.Auxiliary || vessel.Parents.Count > 0))
+        {
+            text = $"<a href=\"#vessel-{id}\">{text}</a>";
+        }
+        return named && !System.Text.RegularExpressions.Regex.IsMatch(label, @"^The\b",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)
+            ? "the " + text : text;
+    }
+
     public static Entry Complete(Career career, Day day, Totals daily)
     {
         StringBuilder html = new($"<article><h2>{day.Date:yyyy-MM-dd}</h2>");
-        IEnumerable<string> ships = day.Route.Select(t => t.ShipLabel).OfType<string>().Distinct();
+        IEnumerable<string> ships = day.Route.Select(t => (Id: t.Ship, t.ShipLabel))
+            .Concat(day.Activities.Select(a => (Id: a.Evidence.Vessel, a.ShipLabel)))
+            .Where(s => s.Id is long id && career.Fleet.GetValueOrDefault(id)?.Auxiliary == false)
+            .Select(s => s.ShipLabel).OfType<string>().Distinct();
         html.Append($"<small>Vessels · {Encode(string.Join(", ", ships.DefaultIfEmpty("unconfirmed")))}</small>");
-        html.Append($"<p>{Summary(daily)}</p><p>{Encode(Narrative(career, day, daily))}</p>");
+        if (day.Route.Count > 0)
+        {
+            html.Append($"<p>{Summary(daily)}</p>");
+        }
+        ActivityReport.Summary(html, daily.Actions, career.Context, false);
+        List<ActivityBlock> blocks = ActivityBlock.Consolidate(day);
+        html.Append($"<p>{Narrative(career, day, daily, blocks)}</p>");
+        foreach (ActivityBlock block in blocks)
+        {
+            ActivityReport.Details(html, career, block);
+        }
         AppendItinerary(html, day);
         return new Entry(day.Date, html.Append("</article>").ToString(),
-            day.Route.Select(t => new Evidence(t.Source, t.Time, t.Ship)).ToList());
+            day.Route.Select(t => new Evidence(t.Source, t.Time, t.Ship)).Concat(day.Activities.Select(a => a.Evidence))
+                .OrderBy(e => e.Source.Filename, StringComparer.Ordinal).ThenBy(e => e.Source.LineNumber).ToList());
     }
 
-    private static string? Place(string? system, string? place)
+    internal static string? Place(string? system, string? place)
     {
         if (place == null || system == null || place.StartsWith(system, StringComparison.OrdinalIgnoreCase))
         {
@@ -102,7 +192,7 @@ internal static class Report
         html.Append("<details><summary>Interstellar itinerary · UTC</summary><ol>");
         foreach (Travel item in jumps)
         {
-            string time = item.Time?.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss") ?? "Time unavailable";
+            string time = item.Time?.UtcDateTime.ToString("yyyy-MM-dd HH:mm") ?? "Time unavailable";
             string route = $"{item.Origin ?? "Unknown origin"} → {item.SystemName ?? "Unknown destination"}";
             string mode = item.Kind == "CarrierJump" ? "Fleet carrier" :
                 item.Distance is decimal value ? $"{value:N2} LY" : "distance unavailable";
@@ -111,24 +201,45 @@ internal static class Report
         html.Append("</ol></details>");
     }
 
-    private static string Narrative(Career career, Day day, Totals daily)
+    private static string Narrative(Career career, Day day, Totals daily, List<ActivityBlock> blocks)
     {
-        Travel first = day.Route[0];
-        Travel last = day.Route[^1];
-        string subject = $"CMDR {career.Name}";
+        string subject = $"CMDR {Encode(career.Name)}";
         List<string> sentences = [];
-        if (first.Kind == "Location")
+        int position = 0;
+        foreach (ActivityBlock block in blocks)
         {
-            sentences.Add($"{subject} was recorded in {first.SystemName}.");
+            DescribeRoute(career, day, position, block.First.RouteIndex, subject, sentences);
+            position = block.Items[^1].RouteIndex;
+            sentences.Add(ActivityNarrative.Describe(career, block));
         }
-        Travel[] passages = day.Route.Where(t => t.Kind is "CarrierJump" or "FSDJump").ToArray();
+        DescribeRoute(career, day, position, day.Route.Count, subject, sentences);
+        if (daily.Travel.Jumps > 1 && daily.Travel.Missing == 0)
+        {
+            sentences.Add($"The day’s hyperspace jumps covered {daily.Travel.Distance:N2} LY.");
+        }
+        return sentences.Count > 0 ? string.Join(" ", sentences) : $"The log records travel by {subject}.";
+    }
+
+    private static void DescribeRoute(Career career, Day day, int from, int until, string subject, List<string> sentences)
+    {
+        if (from == until)
+        {
+            return;
+        }
+        Travel first = day.Route[from];
+        Travel last = day.Route[until - 1];
+        if (from == 0 && first.Kind == "Location")
+        {
+            sentences.Add($"{subject} was recorded in {Encode(first.SystemName)}.");
+        }
+        Travel[] passages = day.Route.GetRange(from, until - from).Where(t => t.Kind is "CarrierJump" or "FSDJump").ToArray();
         int index = 0;
         while (index < passages.Length)
         {
             Travel departure = passages[index];
             if (departure.Kind == "CarrierJump")
             {
-                sentences.Add($"A fleet carrier took {subject} to {departure.SystemName ?? "an unidentified system"}.");
+                sentences.Add($"A fleet carrier took {subject} to {Encode(departure.SystemName ?? "an unidentified system")}.");
                 index++;
                 continue;
             }
@@ -141,28 +252,21 @@ internal static class Report
             }
 
             int count = index - start;
-            string aboard = departure.ShipLabel is string label ? $"Aboard {label}, " : "";
+            string aboard = departure.ShipLabel is string label ? $"Aboard {VesselReference(career, departure.Ship, label, departure.Named)}, " : "";
             string jumps = count == 1 ? "one hyperspace jump" : $"{count} hyperspace jumps";
-            string destination = passages[index - 1].SystemName is string end ? $", reaching {end}" : "";
+            string destination = passages[index - 1].SystemName is string end ? $", reaching {Encode(end)}" : "";
             sentences.Add($"{aboard}{subject} made {jumps}{destination}.");
         }
 
-        if (daily.Travel.Jumps > 1 && daily.Travel.Missing == 0)
-        {
-            sentences.Add($"The day’s hyperspace jumps covered {daily.Travel.Distance:N2} LY.");
-        }
         if (last.Kind == "Touchdown" && last.Place != null)
         {
-            sentences.Add($"{subject} landed on {Place(last.SystemName, last.Place)}.");
+            string vessel = VesselReference(career, last.Ship, last.ShipLabel, last.Named);
+            string aboard = vessel.Length == 0 ? "" : $" aboard {vessel}";
+            sentences.Add($"{subject} landed on {Encode(Place(last.SystemName, last.Place))}{aboard}.");
         }
-        else if (last.Kind == "Docked" && last.Place != null)
+        else if (until == day.Route.Count && last.SystemName != null && last.Kind is not ("FSDJump" or "CarrierJump") && (day.Route.Count > 1 || sentences.Count == 0))
         {
-            sentences.Add($"{subject} docked at {Place(last.SystemName, last.Place)}.");
+            sentences.Add($"The last recorded position was in {Encode(last.SystemName)}.");
         }
-        else if (last.SystemName != null && last.Kind is not ("FSDJump" or "CarrierJump") && (day.Route.Count > 1 || sentences.Count == 0))
-        {
-            sentences.Add($"The last recorded position was in {last.SystemName}.");
-        }
-        return sentences.Count > 0 ? string.Join(" ", sentences) : $"The log records travel by {subject}.";
     }
 }
