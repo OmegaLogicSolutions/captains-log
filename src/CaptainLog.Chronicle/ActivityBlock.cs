@@ -5,7 +5,7 @@ namespace CaptainLog.Chronicle;
 
 internal enum ActivityType
 {
-    Construction, Commerce, Carrier, Procurement, Combat, EngineeringWork, Equipment, Milestone
+    Construction, Commerce, Carrier, Procurement, Combat, EngineeringWork, Equipment, Milestone, Exploration
 }
 
 internal sealed class ActivityBlock(ActivityType type, Activity first)
@@ -47,11 +47,13 @@ internal sealed class ActivityBlock(ActivityType type, Activity first)
     private bool Continues(ActivityType next, Activity item) =>
         Type == next && Type != ActivityType.Milestone &&
         First.Evidence.Vessel == item.Evidence.Vessel && First.ShipLabel == item.ShipLabel &&
+        First.Modification?.Session == item.Modification?.Session &&
         First.OnFoot == item.OnFoot && First.Engagement == item.Engagement &&
         (Type != ActivityType.Combat || First.SystemName == item.SystemName && First.Place == item.Place);
 
     private static ActivityType Classify(Activity item) => item.Kind switch
     {
+        Finding => ActivityType.Exploration,
         Delivery => ActivityType.Construction,
         MarketSale when item.Site?.Type == "FleetCarrier" => ActivityType.Carrier,
         MarketSale => ActivityType.Commerce,

@@ -70,7 +70,11 @@ internal static class LocationContext
                 (kind is "Disembark" or "Embark" && data.Flag("OnPlanet"));
         }
         career.Location = Fields.Display(data, "StationName") ?? body ?? career.Location;
-        if (changed || jump || kind is "Docked" or "Touchdown" or "Liftoff")
+        if (changed || jump || kind == "Location")
+        {
+            career.Exploration.CurrentAddress = Fields.NonNegative(data, "SystemAddress")?.ToString();
+        }
+        if (changed || jump || kind == "Location" && data.TryGetProperty("StarPos", out _) || kind is "Docked" or "Touchdown" or "Liftoff")
         {
             TravelInterpreter.Record(career, record, origin, changed || jump, diagnostics);
         }

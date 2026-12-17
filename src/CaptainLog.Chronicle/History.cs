@@ -41,6 +41,7 @@ internal sealed record Career(string Fid, string Name, string Directory)
     public string? Location { get; set; }
     public string? NearbyBody { get; set; }
     public bool OnSurface { get; set; }
+    public ExplorationLog Exploration { get; init; } = new();
     public ActivityContext Context { get; init; } = new();
     public Occupancy Control { get; init; } = new();
     public Dictionary<long, Vessel> Fleet { get; init; } = [];
@@ -56,7 +57,20 @@ internal sealed record Career(string Fid, string Name, string Directory)
 
 internal sealed class Vessel
 {
-    public string? Name { get; set; }
+    public List<string> FormerNames { get; init; } = [];
+    private string? _name;
+    public string? Name
+    {
+        get => _name;
+        set
+        {
+            if (_name != null && _name != value)
+            {
+                FormerNames.Add(_name);
+            }
+            _name = value;
+        }
+    }
     public string? Type { get; set; }
 
     public string? Localized { get; set; }
@@ -106,7 +120,8 @@ internal sealed record Day(DateOnly Date, List<Travel> Route)
         foreach (Activity item in Activities)
         {
             totals.Actions.Record(item);
-            if (item.Evidence.Vessel is long id)
+            if (item.Evidence.Vessel is long id && item.FindingType is not
+                (Discovery.MappedAll or Discovery.LandedAll or Discovery.WalkedAll or Discovery.FirstAll or Discovery.Uncharted))
             {
                 totals.ForShip(id).Record(item, true);
             }

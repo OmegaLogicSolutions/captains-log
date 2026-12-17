@@ -39,7 +39,16 @@ internal static class TravelInterpreter
             diagnostics.WriteLine($"{record.Source}: no confirmed personal vessel for jump.");
         }
         career.Working ??= new Day(date, []);
-        career.Working.Route.Add(new Travel(record.Source, record.Timestamp, kind, origin, career.SystemName,
-            career.Location, ship, ship is long id ? career.Fleet[id].Label : null, distance, visit, ship is long key && career.Fleet[key].Name != null));
+        Travel travel = new(record.Source, record.Timestamp, kind, origin, career.SystemName,
+            career.Location, ship, ship is long id ? career.Fleet[id].Label : null, distance, visit, ship is long key && career.Fleet[key].Name != null);
+        career.Working.Route.Add(travel);
+        double[]? coordinates = null;
+        if (kind is "Location" or "CarrierJump" or "FSDJump" &&
+            data.TryGetProperty("StarPos", out JsonElement position) && position.ValueKind == JsonValueKind.Array &&
+            position.GetArrayLength() == 3 && position.EnumerateArray().All(v => v.ValueKind == JsonValueKind.Number && double.IsFinite(v.GetDouble())))
+        {
+            coordinates = position.EnumerateArray().Select(v => v.GetDouble()).ToArray();
+        }
+        career.Exploration.Observe(travel, coordinates);
     }
 }

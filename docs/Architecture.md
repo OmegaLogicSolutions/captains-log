@@ -24,7 +24,7 @@ The new console consumes the same public M0 library as diagnostics. Processor ch
 
 ### Persistence and recovery
 
-Assignment 007A requires an explicit rebuild of version 1. One local history.json (version 4 as of Assignment 008A) holds the filename ledger, multipart cursor and isolated career records. Each contains breadcrumbs, fleet, finalized totals and entries, and the open day. This avoids coordinating separate commits when one file spans careers. Costs include loading the full derived history and rewriting it on changes. No raw archive or database is needed.
+Assignment 007A requires an explicit rebuild of version 1. One local history.json (version 6 as of Assignment 009A) holds the filename ledger, multipart cursor and isolated career records. Each contains breadcrumbs, fleet, finalized totals and entries, and the open day. This avoids coordinating separate commits when one file spans careers. Costs include loading the full derived history and rewriting it on changes. No raw archive or database is needed.
 
 A run stages reports, flushes the replacement snapshot and renames it in the same directory before publishing HTML. Use a private local filesystem supporting atomic replacement. An interruption before commit leaves the old ledger authoritative. After commit, rerunning repairs missing or stale reports without replay. Generated reports for careers absent after a rebuild move to chronicle.html.previous. Temporary files may remain after interruption. Keep backups before rebuilding. Empty rebuilds with no eligible sources fail. Edited sources with the same filename are ignored. Earlier newly discovered files require a full rebuild to preserve ordering.
 
@@ -49,3 +49,27 @@ The [activity interpretation notes](Assignment008A.md) describe evidence, refere
 - Finalized entries retain HTML and source pointers. Service history retains vessel changes. The working day and context survive restarts without an archive of all activity objects. Profile IDs use career-local vessel numbers in each standalone document. A shared auxiliary has one canonical profile and additional parent links.
 
 Version 4 requires an explicit rebuild because earlier snapshots lack evidence needed for consolidation and contain already rendered days. Keep a backup when older sources might be unavailable. The single atomic commit point, eligibility rules and report recovery behavior are unchanged. No dependencies or projects were added to the solution.
+
+## M1F — Exploration and historical links
+
+Assignment 009 uses snapshot version 5. Back up existing output and explicitly rebuild versions 1–4. Earlier finalized HTML lacks navigation targets and earlier state lacks discovery evidence. The processor still commits the ledger, working days and isolated careers in one atomic snapshot.
+
+ExplorationInterpreter reads pre-transition occupancy alongside the other activity interpreters. A career owns its ExplorationLog. SystemSurvey keeps population evidence, a bit mask per identified body, selected names for landable bodies, and flags for issued awards. The interpreter evaluates coverage when facts arrive. This allows a later scan to finish an earlier mapping or visitation set without replaying old files or editing earlier days. Separate sets track completed specimen identities, species and destination visits. The log also maintains total landings by career and primary ship. All these facts reset with a new career.
+
+Findings enter the existing working day. Accomplishments aggregates them before activity consolidation. The primary ship remains the common context for surface work. Independent Commander-only sales use the existing credit measures. ExplorationReport renders individual findings within chronological blocks and projects cumulative statistics from the log and totals. TravelInterpreter compares eligible observations with the current records, keeping only the winning value, evidence and historical context for each metric.
+
+Service records now carry the source and historical label. Rendered anchors use the UTF-8 filename encoded as hexadecimal plus the physical line. A report can resolve its own links offline, including events with identical times. The browser opens ancestor details elements before scrolling. Vessel profiles retain their ShipID targets. Combat presentation groups adjacent blocks without changing engagement identity.
+
+Snapshot growth follows the distinct systems, bodies, completed specimens, service history and finalized report size. Storing compact membership and coverage facts costs more than aggregate counters but allows exact repeat checks for stable identifiers. Full scans, sample positions and a permanent activity stream are unnecessary. See [Assignment 009](Assignment009.md) for observed costs, inference limits and statistic definitions.
+
+## Assignment 009A — Historical indexes and presentation
+
+Snapshot version 6 adds a per-career noteworthy encounter list, expanded body name matching and an engineering session source. Explicitly rebuild older snapshots with the complete available input. Version 5 has neither category-specific references nor matching body targets in finalized HTML. Reconstructing an index from rendered text would couple persistence to wording and lose reliable source identity.
+
+The interpreter registers the category, observed system and body labels and journal source only when it first sets a body's noteworthy flag. ExplorationReport orders those observations within each category and derives its index count from the linked rows. A source anchor in the daily body list uses the same identifier scheme as the route. No scan payload, external service or historical HTML parser is required. Day and vessel findings continue through Accomplishments.
+
+ExplorationLog resolves name-only observations within their career and system. It promotes a unique matching name key when a stable ID arrives and updates dependent analysis keys. Body names are retained for reverse matching across sessions. Distinct numeric IDs remain distinct. Missing names or conflicting evidence can leave unmatched observations. Travel keeps its existing exact system set. The immutable historical report retains the labels known at the time of recognition.
+
+Engineering tracks slot continuity separately from the current work session. A named recipe may span grade-specific IDs. The session source separates work across travel, docking, reloads and intervening activities without resetting the last completed grade. Only consecutive matching modifications form a displayed range. Cumulative construction grouping projects existing per-market totals into sorted system and project sections. Neither presentation contributes events back to the totals.
+
+See [Assignment 009A](Assignment009A.md) for the evidence review and regression comparison.

@@ -62,7 +62,9 @@ internal sealed partial class ActivityInterpreter
         if (slots != null && slot != null && module != null && (blueprintId != null || blueprint != null))
         {
             prior = slots.GetValueOrDefault(slot);
-            if (prior?.Module != module || prior.BlueprintId != blueprintId || prior.Blueprint != blueprint)
+            // BlueprintID can change at each grade of the same named recipe.
+            if (prior?.Module != module || prior.Blueprint != blueprint ||
+                (blueprint == null && prior.BlueprintId != blueprintId))
             {
                 prior = null;
             }
@@ -74,7 +76,7 @@ internal sealed partial class ActivityInterpreter
         string? effect = applied == null ? null :
             Data.Text("ExperimentalEffect_Localised") ?? applied.Replace('_', ' ');
         Modification current = new(slot, module, blueprintId, blueprint, Id("EngineerID"), Data.Text("Engineer"),
-            completed ?? prior?.Grade, effect, prior?.Instance ?? record.Source);
+            completed ?? prior?.Grade, effect, prior?.Instance ?? record.Source, Context.EngineeringSession ??= record.Source);
         if (slots != null && slot != null)
         {
             slots[slot] = current;

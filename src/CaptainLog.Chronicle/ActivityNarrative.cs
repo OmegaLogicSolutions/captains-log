@@ -19,6 +19,8 @@ internal static class ActivityNarrative
         string where = location == null ? "" : $" at {Encode(location)}";
         switch (block.Type)
         {
+            case ActivityType.Exploration:
+                return ExplorationReport.Overview(block, vessel);
             case ActivityType.Construction when deliveries.Count > 0:
                 string destination = string.Join(", ", block.Items.Where(a => a.Kind == Delivery)
                     .Select(a => Place(a.SystemName, a.Place)).OfType<string>().Distinct().Select(Encode));
@@ -57,15 +59,14 @@ internal static class ActivityNarrative
                 }
                 return $"{subject} made {Count(block.Items.Count, "outfitting change")}{mode}.";
             case ActivityType.EngineeringWork:
-                string work = block.Items.Select(a => a.Modification!.Instance).Distinct().Count() == 1
-                    ? $" — {Encode(ActivityReport.EngineeringSummary(block.Items))}" : "";
-                return $"{subject} completed engineering work{mode}{work}.";
+                return $"{subject} completed engineering work{mode}.";
             case ActivityType.Milestone:
                 string detail = Encode(first.Description);
                 return first.Kind switch
                 {
                     Promotion => $"{subject} earned a promotion in {detail}.",
                     PowerRank => $"{subject} recorded a Powerplay standing with {detail}.",
+                    Destination => $"{subject} recorded a first visit to {detail}{mode}.",
                     GoalReward => $"{subject} received a community goal reward{Money(counts[first.Kind])}.",
                     Death => $"{subject} died{mode}.",
                     Destruction => vessel.Length == 0 ? "The ship was destroyed." : $"The loss of {vessel} was recorded.",

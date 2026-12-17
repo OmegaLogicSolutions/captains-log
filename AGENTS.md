@@ -66,6 +66,13 @@ Obtain approval before deviating from approved architecture or introducing new t
 - Review modified files and diffs where available.
 - Never claim that an operation, build, or test succeeded if it was not executed or its result could not be verified.
 
+## Development Output
+
+- Generate current product owner acceptance reports in `output/latest/`, preserving `careers/<career>/chronicle.html` beneath it.
+- Use `output/validation/` for temporary development checks, staged incremental comparisons and rebuild comparisons. Keep generated artifacts private and ignored by Git.
+- Preserve unrelated historical output and user reports. This convention does not change the application's output-directory argument.
+- In every assignment completion report, include the exact path to the latest generated chronicle for each available Commander career.
+
 ## Source Control
 
 When source control is available:

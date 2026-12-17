@@ -5,7 +5,7 @@ namespace CaptainLog.Chronicle;
 
 internal sealed class Processor(TimeZoneInfo zone, TextWriter diagnostics)
 {
-    private const int Version = 4;
+    private const int Version = 6;
 
     public History Run(string source, string output, bool rebuild = false)
     {

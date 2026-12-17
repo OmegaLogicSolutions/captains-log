@@ -13,6 +13,10 @@ internal sealed partial class ActivityInterpreter(Career career, JournalRecord r
 
     public void Read(long? observed)
     {
+        if (record.EventName is "LoadGame" or "Shutdown" or "Docked" or "Undocked" or "FSDJump" or "CarrierJump" or "Location")
+        {
+            Context.EngineeringSession = null;
+        }
         switch (record.EventName)
         {
             case "Rank":
@@ -82,26 +86,33 @@ internal sealed partial class ActivityInterpreter(Career career, JournalRecord r
                 break;
         }
         ReadFreight();
+        ReadExploration();
     }
 
     private void Add(ActionKind kind, long? ship = null, string? description = null, long? quantity = null,
         decimal? credits = null, long? project = null, string? commodity = null, PurchaseContext[]? suppliers = null,
-        Modification? modification = null, string? support = null, string? opponent = null)
+        Modification? modification = null, string? support = null, string? opponent = null, string? system = null, string? body = null, Discovery? finding = null)
     {
         if (career.GameplayDate is not DateOnly date)
         {
             return;
         }
+        if (kind is not (Engineering or Experimental))
+        {
+            Context.EngineeringSession = null;
+        }
         Day day = career.Working ??= new Day(date, []);
         string? label = ship is long id ? career.Fleet.GetValueOrDefault(id)?.Label : null;
-        MarketSite? site = kind is Purchase or MarketSale or Delivery ? Site() : null;
+        MarketSite? site = kind is Purchase or MarketSale or Delivery or Biology or Cartography ? Site() : null;
         Engagement? engagement = kind is Participation or Bond or CapitalBond or Bounty or PlayerKill or Death
             ? Context.ConflictZone : null;
         string? place = engagement?.Intensity ?? site?.Station ?? Fields.Display(Data, "StationName")
             ?? (Id("MarketID") == null ? career.Location : null);
-        day.Activities.Add(new(new(record.Source, record.Timestamp, ship), day.Route.Count, kind, label,
-            Data.Text("StarSystem") ?? career.SystemName, place, description, quantity, credits, project, commodity, suppliers, Walking,
-            ship is long key && career.Fleet.GetValueOrDefault(key)?.Name != null, site, engagement, modification, support, opponent));
+        int routeIndex = day.Route.Count + (kind == Destination && record.EventName is "FSDJump" or "CarrierJump" ? 1 : 0);
+        day.Activities.Add(new(new(record.Source, record.Timestamp, ship), routeIndex, kind, label,
+            kind == Finding ? system : Data.Text("StarSystem") ?? career.SystemName, kind == Finding ? body : place,
+            description, quantity, credits, project, commodity, suppliers, kind is not (Finding or Destination or Biology or Cartography) && Walking,
+            ship is long key && career.Fleet.GetValueOrDefault(key)?.Name != null, site, engagement, modification, support, opponent, finding));
     }
 
     private bool IsEmpty(string key) =>
