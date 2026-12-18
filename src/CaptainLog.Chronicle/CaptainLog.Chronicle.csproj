@@ -1,9 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <Version>0.5.1-alpha</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../CaptainLog.Journals/CaptainLog.Journals.csproj" />
     <InternalsVisibleTo Include="CaptainLog.Tests" />
+    <InternalsVisibleTo Include="CaptainLog.Desktop" />
+    <EmbeddedResource Include="../../assets/branding/Product.png" LogicalName="Product.png" />
+    <EmbeddedResource Include="../../assets/branding/logo.png" LogicalName="Developer.png" />
   </ItemGroup>
 </Project>

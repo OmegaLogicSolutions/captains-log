@@ -21,7 +21,7 @@ internal static class ActivityReport
         Experimental => "Experimental effects",
         CreditedDestruction => "Credited enemy ship destructions",
         ModuleChange => "Module change",
-        Outfitting => "Module purchased",
+        Outfitting => "Outfitting purchase",
         Purchase => "Purchased",
         MarketSale => "Sold",
         Delivery => "Construction deliveries",
@@ -87,15 +87,19 @@ internal static class ActivityReport
             : $"{label} · {count}{money}";
     }
 
-    public static void Summary(StringBuilder html, Accomplishments totals, ActivityContext context, bool projects, bool profile = false, bool construction = false)
+    public static void Summary(StringBuilder html, Accomplishments totals, ActivityContext context, bool projects, bool profile = false, bool construction = false, bool daily = false)
     {
-        if (totals.Counts.Count == 0)
+        if (totals.Counts.Count == 0 || daily && totals.Counts.Keys.All(k => k == Purchase))
         {
             return;
         }
         html.Append("<ul>");
         foreach ((ActionKind kind, Measure value) in totals.Counts)
         {
+            if (daily && kind == Purchase)
+            {
+                continue;
+            }
             if (projects && kind is Biology or Cartography or Naming or ModuleChange)
             {
                 continue;
@@ -119,7 +123,7 @@ internal static class ActivityReport
         {
             Construction(html, context, totals.Projects);
         }
-        ServiceRecord[] service = totals.Service.Where(i => i.Kind is Engineering or Experimental or Naming or Rebuy).ToArray();
+        ServiceRecord[] service = totals.Service.Where(i => i.Kind is Engineering or Experimental or Naming or Rebuy or Outfitting or ModuleChange).ToArray();
         if (service.Length > 0)
         {
             html.Append("<details><summary>Service history · UTC</summary><ol>");
@@ -134,16 +138,24 @@ internal static class ActivityReport
                         sequence.Add(next);
                         index++;
                     }
-                    html.Append($"<li>{Time(item.Time)} — {Encode(Describe(sequence, false))}</li>");
+                    string period = ServiceLink(item);
+                    if (item.Source != service[index].Source)
+                    {
+                        period += "–" + ServiceLink(service[index]);
+                    }
+                    html.Append($"<li>{period} — {Encode(Describe(sequence, false))}</li>");
                     continue;
                 }
-                string time = item.Kind == Naming ? $"<a href=\"#{Anchor(item.Source)}\">{Time(item.Time)}</a>" : Time(item.Time);
+                string time = ServiceLink(item);
                 string? description = item.Description;
                 html.Append($"<li>{time} — {Encode(Detail(item.Kind, description, item.Credits))}</li>");
             }
             html.Append("</ol></details>");
         }
     }
+
+    private static string ServiceLink(ServiceRecord item) =>
+        $"<a href=\"#{Anchor(item.Source)}\">{Time(item.Time)}</a>";
 
     public static void Lifecycle(StringBuilder html, Vessel vessel, Accomplishments? actions)
     {
@@ -281,24 +293,32 @@ internal static class ActivityReport
             runs[^1].Add(current);
         }
         html.Append("<ul>");
+        int position = 0;
         foreach (List<Modification> run in runs)
         {
             bool distinguish = runs.Any(r => r[0].Blueprint == run[0].Blueprint && r[0].Slot != run[0].Slot);
-            html.Append($"<li>{Encode(Describe(run, distinguish))}</li>");
+            html.Append("<li>");
+            foreach (Modification modification in run)
+            {
+                html.Append($"<span id=\"{Anchor(block.Items[position++].Evidence.Source)}\"></span>");
+            }
+            html.Append($"{Encode(Describe(run, distinguish))}</li>");
         }
         html.Append("</ul>");
     }
 
-    private static string Period(ActivityBlock block)
+    private static string Period(Activity first, Activity last)
     {
-        string start = Time(block.First.Evidence.Time);
-        string end = Time(block.Items[^1].Evidence.Time);
+        string start = Time(first.Evidence.Time);
+        string end = Time(last.Evidence.Time);
         return start == end ? start : $"{start}–{(start[..10] == end[..10] ? end[11..] : end)}";
     }
 
     public static void Combat(StringBuilder html, Career career, List<ActivityBlock> blocks, ref int index)
     {
-        html.Append("<details><summary>Combat</summary>");
+        ActivityBlock final = blocks.Skip(index).TakeWhile(b => b.Type == ActivityType.Combat).Last();
+        html.Append($"<details><summary>Combat · UTC · {Period(blocks[index].First, final.Last)}</summary>");
+        bool multiple = blocks[index] != final;
         Activity? previous = null;
         while (index < blocks.Count && blocks[index].Type == ActivityType.Combat)
         {
@@ -311,7 +331,7 @@ internal static class ActivityReport
                 html.Append($"<h4>{Join(mode, Encode(first.SystemName))}</h4>");
             }
             previous = first;
-            string period = Period(block);
+            string period = Period(block.First, block.Last);
             List<string> results = [];
             foreach ((ActionKind kind, Measure value) in block.Summary.Counts)
             {
@@ -323,13 +343,15 @@ internal static class ActivityReport
                     ? $"{value.Count} enemy {(value.Count == 1 ? "ship" : "ships")} destroyed" : $"{Label(kind)} · {value.Count}";
                 results.Add(value.MissingValues == value.Count ? label : $"{label} · {value.Credits:N0} cr");
             }
-            html.Append($"<p><strong>{period} UTC</strong> — {Join(Encode(first.Place), string.Join(", ", results))}");
+            string timing = multiple ? $"<strong>UTC · {period}</strong> — " : "";
+            html.Append($"<p>{timing}{Join(Encode(first.Place), string.Join(", ", results))}");
             foreach (var pair in block.Items.Where(a => a.Support != null || a.Opponent != null)
                 .Select(a => (a.Support, a.Opponent)).Distinct())
             {
                 html.Append($"<br>Supporting {Encode(pair.Support)} against {Encode(pair.Opponent)}");
             }
             html.Append("</p>");
+            OperationsReport.Incidental(html, block);
         }
         html.Append("</details>");
     }
@@ -339,25 +361,35 @@ internal static class ActivityReport
         Activity first = block.First;
         string title = block.Type switch
         {
+            ActivityType.Gathering => "Material gathering",
+            ActivityType.Services => OperationsReport.Label(first.Work!.Kind),
             ActivityType.Carrier => "Fleet Carrier Logistics",
             ActivityType.EngineeringWork => "Engineering",
             ActivityType.Equipment => "Outfitting",
             ActivityType.Milestone => Label(first.Kind),
             _ => block.Type.ToString()
         };
-        string period = Period(block);
+        string period = Period(block.First, block.Last);
         string vessel = VesselReference(career, first.Evidence.Vessel, first.ShipLabel, first.Named);
         html.Append($"<details><summary>{title} · UTC · {period}</summary><p>{(first.OnFoot ? "On foot" : vessel)}</p>");
         switch (block.Type)
         {
+            case ActivityType.Missions:
+            case ActivityType.Mining:
+            case ActivityType.Gathering:
+            case ActivityType.Services:
+                OperationsReport.Details(html, block);
+                break;
             case ActivityType.Exploration:
                 ExplorationReport.Details(html, block);
+                OperationsReport.Incidental(html, block);
                 break;
             case ActivityType.Procurement:
             case ActivityType.Construction:
             case ActivityType.Commerce:
             case ActivityType.Carrier:
                 Freight(html, block, career.Context);
+                OperationsReport.Incidental(html, block);
                 break;
             case ActivityType.EngineeringWork:
                 EngineeringDetails(html, block);
@@ -365,7 +397,7 @@ internal static class ActivityReport
             default:
                 foreach (Activity item in block.Items)
                 {
-                    string anchor = item.Kind is Acquisition or Sale or Naming or Destruction ? $" id=\"{Anchor(item.Evidence.Source)}\"" : "";
+                    string anchor = item.Kind is Acquisition or Sale or Naming or Destruction or Rebuy or Outfitting or ModuleChange ? $" id=\"{Anchor(item.Evidence.Source)}\"" : "";
                     html.Append($"<p{anchor}>{Encode(Join(Detail(item.Kind, item.Description, item.Credits), Place(item.SystemName, item.Place)))}</p>");
                 }
                 break;
@@ -403,6 +435,14 @@ internal static class ActivityReport
                 ? $" · {market.Count():N0} {(market.Count() == 1 ? "delivery" : "deliveries")}" : "";
             html.Append($"<p>{label} at {Encode(place)} · {Encode(Commodities(market))}{trips}</p>");
         }
+    }
+
+    internal static string PurchaseLine(Activity item, string mode)
+    {
+        string? location = Place(item.Site?.SystemName, item.Site?.Station);
+        string cost = item.Credits == null ? "" : $" for {item.Credits:N0} cr";
+        string where = location == null ? "" : $" at {Encode(location)}";
+        return $"Purchased {Encode(Commodities([item]))}{cost}{where}{mode}. <small>Procurement · UTC · {Time(item.Evidence.Time)}</small>";
     }
 
     private static string Commodities(IEnumerable<Activity> rows) =>

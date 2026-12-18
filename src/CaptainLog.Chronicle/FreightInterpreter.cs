@@ -50,6 +50,7 @@ internal sealed partial class ActivityInterpreter
     {
         if (Id("Count") is not long quantity || quantity == 0)
         {
+            career.Refinery.Reset();
             diagnostics.WriteLine($"{record.Source}: unavailable transaction quantity.");
             return;
         }
@@ -65,8 +66,8 @@ internal sealed partial class ActivityInterpreter
             Context.Purchases.TryAdd(key, []);
             Context.Purchases[key].Add(new(record.Source, ship, Site(), key, quantity, value));
         }
-        Add(buy ? Purchase : MarketSale, Pilot, Fields.Display(Data, "Type"), quantity, value,
-            commodity: key, suppliers: buy ? null : Suppliers(key));
+        Add(buy ? Purchase : MarketSale, Pilot, DisplayName(Data, "Type"), quantity, value,
+            commodity: key, suppliers: buy ? null : Suppliers(key), work: buy ? null : MinedSale(key, quantity));
     }
 
     private void Deliver(long? market)

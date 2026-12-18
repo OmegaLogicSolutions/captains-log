@@ -1,0 +1,36 @@
+# Assignment 010 — Windows desktop and closed alpha
+
+## Release and operation
+
+The Windows x64 package is `dist/CaptainLog-v0.4.0-alpha-win-x64.zip`. The [alpha guide](AlphaGuide.txt) is also shipped as README.txt. Extract the ZIP to a private writable location and start CaptainLog.exe. The desktop is an unofficial Elite Dangerous companion developed by Omega Logic Solutions. Frontier Developments does not endorse it.
+
+The header shows the product emblem and version. The footer identifies the developer. Both folders can be edited or browsed. Windows resolves the redirected Saved Games and Documents locations. The app appends the standard Frontier journal subpath and defaults output to a dedicated Captain's Log directory in Documents. Use separate, non-overlapping folders. Processing creates a missing output folder when permitted. During development select the Demo explicitly.
+
+Update Chronicle runs the same Processor as the retained CLI. It processes all eligible accounts and careers. The window stays responsive, disables conflicting operations and reports the result, including idle success and last successful update. Select a career by its unique output label before opening it in the default browser. Open Output Folder invokes the shell. No browser is embedded.
+
+Preferences and last success are in `%LOCALAPPDATA%\CaptainLog\settings.json`. Local processing and error logs in that directory can contain private paths or source references. No telemetry, remote branding, automatic updates or uploads were added. Reports, logs, ZIPs, snapshots, backups and test output stay outside source control. Development reports follow the [output convention](../AGENTS.md).
+
+## Preservation and navigation
+
+Full Rebuild requires a warning and explicit confirmation, defaulting to No. The CLI requires the explicit `--rebuild` switch. The shared processor holds the output lock during reconstruction, staging, backup, commit and report publication. Existing snapshot bytes are copied and flushed into a temporary backup, then renamed to a unique JSON file under `backups/` before replacement. An incompatible snapshot is preserved until an explicit rebuild. Backup failure prevents replacement. Preserve private backups and recover to a separate folder as described in the [guide](AlphaGuide.txt). Missing source files cannot be reconstructed from a new rebuild.
+
+Snapshot version 6 is unchanged. Existing 009A data can be updated in place. Each new service entry uses the filename and physical line of the underlying activity. Consolidated engineering ranges expose their boundary timestamps. Older version 6 days without exact targets receive day-level navigation from retained source evidence. No completed file is reopened to improve a link. Shared responsive indentation distinguishes nested details, profiles, auxiliary vessels and activity lists.
+
+## Artwork and publication
+
+The product owner supplied `assets/branding/CodexImg.bmp` (79 × 79) and `assets/branding/logo.png` (800 × 768). The referenced logo.webp was absent. The supplied PNG is used as the provisional developer emblem. No replacement artwork was drawn. The sources remain unchanged. `scripts/Branding.ps1` exports a native-size product PNG and a PNG-backed Windows icon with 16, 24, 32, 48 and 64 pixel frames. The executable icon supplies the desktop window and taskbar icon. Embedded PNGs supply the desktop and standalone HTML branding, including the product favicon.
+
+Follow the [publication instructions](../README.md). The tested build used Windows, SDK 10.0.405 and cached .NET 10.0.16 runtime packs with `scripts/Publish.ps1 -Offline`. A unique staging directory avoids including artifacts from older builds. Single-file publication includes the native runtime libraries, which can extract to a per-user temporary cache at launch. The script uses the restored runtime versions to collect notices. No separately installed runtime or administrator setup is part of the distribution procedure. The package is unsigned. ZIP timestamps may vary between builds.
+
+The reviewed ZIP occupied 46,295,161 bytes. It contained CaptainLog.exe (51,916,177 bytes), README.txt, the .NET Core and Windows Desktop license files and the .NET third-party notices. No journals, settings, Commander reports, snapshots, source, symbols or developer-only files were included. The CLI remains available from the development solution. No release was published externally.
+
+## Verification
+
+- Release solution build passed with zero warnings or errors. All 88 automated tests passed. Formatting and Git whitespace checks passed. Added coverage includes preferences, redirected defaults, invalid and overlapping directories, backup failure, byte preservation of incompatible state, confirmation, failed reconstruction, competing updates, reset report selection, old-day links and embedded assets. A separate synthetic junction test rejected a careers directory redirected into the journal source.
+- Native Windows control automation exercised the actual ZIP executable extracted into a new temporary directory outside the repository, with isolated preferences and Demo input. It processed 128 completed journals for two careers, restarted, performed a successful idle update, selected the second report and invoked Open Chronicle. The confirmed rebuild backed up byte-identical state. A missing journal folder produced an actionable error. Another run loaded a 96-file snapshot and processed 32 new files. Cancelling a rebuild created no backup. The changed output path persisted after restart.
+- The packaged desktop and CLI produced byte-identical snapshots and both HTML files. A separate 32/64/96/128 cumulative comparison with serialized reloads also matched. The 009A baseline matched all 25 recorded action categories, vessel measures, project aggregates, discoveries, landings, species, records, mileage and visit counts. Travel remained 2,594 FSD jumps, 74,182.846 LY and 2,638 visits across both careers. The historical interpretation did not change.
+- One local CLI acceptance rebuild took 2.76 seconds at about 76.4 MiB sampled peak working set. The snapshot grew from 5,331,027 to 5,402,796 bytes due to the additional rendered navigation markup. The previous 009A snapshot and its automatic backup had identical hashes.
+- Static checks resolved all 2,902 internal links across the two acceptance reports without duplicate IDs within either document. Headless Chrome and Edge each opened 30 of 30 synthetic links after collapsing sections before each click. Both loaded both embedded images and reported about 15 pixels of nested indentation at the test viewport.
+- Visual review used an offscreen rendering of the Release form and the extracted executable icon. The desktop interaction checks were automated. No independent clean Windows machine, manual interactive walkthrough, physical multi-DPI monitor test, actual taskbar pinning, Explorer window or default-browser tab inspection was completed. The browser checks used synthetic HTML. No claim of comprehensive gameplay coverage or independent clean-machine certification is made.
+
+See [architecture](Architecture.md) for implementation boundaries and recovery semantics. Missions, mining interpretation, Campaign recognition, live monitoring, installers and automatic updates remain out of scope.

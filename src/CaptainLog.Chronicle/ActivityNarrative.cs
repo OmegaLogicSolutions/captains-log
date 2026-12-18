@@ -19,6 +19,11 @@ internal static class ActivityNarrative
         string where = location == null ? "" : $" at {Encode(location)}";
         switch (block.Type)
         {
+            case ActivityType.Missions:
+            case ActivityType.Mining:
+            case ActivityType.Gathering:
+            case ActivityType.Services:
+                return OperationsReport.Narrative(block, mode);
             case ActivityType.Exploration:
                 return ExplorationReport.Overview(block, vessel);
             case ActivityType.Construction when deliveries.Count > 0:
@@ -76,9 +81,10 @@ internal static class ActivityNarrative
                     Naming => $"{subject} set vessel details to {detail}.",
                     _ => Encode(ActivityReport.Detail(first.Kind, first.Description, first.Credits)) + where + "."
                 };
+            case ActivityType.Procurement when purchases.Count == 1:
+                return ActivityReport.PurchaseLine(first, mode);
             default:
-                string commodity = purchases.Count == 1 ? first.Description ?? "commodities" : "commodities";
-                return $"{subject} purchased {purchases.Quantity:N0} t of {Encode(commodity)}{where}{Money(purchases)}{mode}.";
+                return $"{subject} purchased {purchases.Quantity:N0} t of commodities{Money(purchases)}{mode}.";
         }
     }
 

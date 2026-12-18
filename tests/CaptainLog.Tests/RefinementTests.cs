@@ -53,10 +53,11 @@ public sealed partial class ChronicleTests
             Mapping.Replace("12", "13").Replace("Alpha 1", "Delta 2").Replace("ID\":1", "ID\":2"), Shutdown);
         Career career = Run().Careers.Single();
         string html = Report.Render(career);
-        Assert.DoesNotContain("<h4>Alpha</h4>", html);
+        Assert.Contains("<h4>Alpha</h4>", html);
         Assert.Contains("<h4>Delta</h4>", html);
         Assert.Contains("fully surveyed one system", html);
-        Assert.Contains("began surveying one other system", html);
+        Assert.DoesNotContain("began surveying", html);
+        Assert.DoesNotContain("Surveys begun", html);
         Assert.Contains("mapped 2 celestial bodies, including one first mapping", html);
         Assert.Contains("Bodies mapped · 2", html);
         Assert.Contains("First mappings · 1", html);
@@ -79,8 +80,9 @@ public sealed partial class ChronicleTests
         Assert.Single(ActivityBlock.Consolidate(career.Working!));
         string html = Report.Render(career);
         Assert.Contains($"href=\"#{Report.Anchor(encounter.Source)}\">Alpha — Alpha 1", html);
-        Assert.Contains($"id=\"{Report.Anchor(encounter.Source)}\">Water world</li>", html);
-        Assert.Contains("<li>First footfall</li>", html);
+        Assert.Contains($"id=\"{Report.Anchor(encounter.Source)}\">Water world</span>", html);
+        Assert.Contains("<strong>Body 1</strong>", html);
+        Assert.Contains("First footfall", html);
         Assert.DoesNotContain("inferred", html, StringComparison.OrdinalIgnoreCase);
         Assert.Single(Regex.Matches(html, "Supported by Nomad"));
         Assert.Contains("<strong>Biological analyses</strong><ul><li>Example plant - Red &amp; Gold</li><li>Example plant - Azure</li>", html);

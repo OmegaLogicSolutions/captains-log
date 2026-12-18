@@ -12,6 +12,12 @@ internal sealed partial class ActivityInterpreter
 
     private void ChangeModule()
     {
+        bool Empty(string key) => string.Equals(Data.Text(key), "Null", StringComparison.OrdinalIgnoreCase) ||
+            Data.TryGetProperty(key, out System.Text.Json.JsonElement item) && item.ValueKind == System.Text.Json.JsonValueKind.Null;
+        if (record.EventName == "ModuleSwap" && Empty("FromItem") && Empty("ToItem"))
+        {
+            return;
+        }
         long? ship = Id("ShipID") ?? Pilot;
         if (ship is long id)
         {
@@ -30,14 +36,32 @@ internal sealed partial class ActivityInterpreter
                 slots.Clear();
             }
         }
-        string? Module(string key) => Fields.Display(Data, key)?.TrimStart('$').TrimEnd(';').Replace('_', ' ');
+        string? Module(string key)
+        {
+            string? name = Fields.Display(Data, key)?.TrimStart('$').TrimEnd(';').Replace('_', ' ');
+            if (record.EventName != "ModuleSwap" || name == null || Data.Text(key + "_Localised") == null)
+            {
+                return name;
+            }
+            // Slot size and module size can differ. Internal class codes are not display ratings.
+            string? size = Data.Text(key)?.Split('_').FirstOrDefault(s => s.StartsWith("size", StringComparison.OrdinalIgnoreCase));
+            if (size != null && int.TryParse(size.AsSpan(4), out int value) && value > 0)
+            {
+                return $"{name} (class {value}{Plain(Data.Text(key + "Rating"))})";
+            }
+            return name;
+        }
         string? sold = Module("SellItem");
         string? stored = Module("StoredItem");
         string? action = record.EventName switch
         {
             "ModuleBuy" => Module("BuyItem"),
             "ModuleRetrieve" => $"Retrieved {Module("RetrievedItem")}",
-            "ModuleSwap" => $"Swapped {Module("FromItem")} and {Module("ToItem")}",
+            "ModuleSwap" when Empty("ToItem") && Module("FromItem") is string fromItem => $"Moved {fromItem} to an empty slot",
+            "ModuleSwap" when Empty("FromItem") && Module("ToItem") is string toItem => $"Moved {toItem} to an empty slot",
+            "ModuleSwap" when !Empty("FromItem") && !Empty("ToItem") && Module("FromItem") is string left && Module("ToItem") is string right =>
+                $"Swapped {left} and {right}",
+            "ModuleSwap" => "Rearranged modules",
             "MassModuleStore" => "Stored modules",
             _ => null
         };

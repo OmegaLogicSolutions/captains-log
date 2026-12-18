@@ -176,8 +176,8 @@ public sealed partial class ChronicleTests
         Assert.DoesNotContain("transaction", profile);
         Assert.DoesNotContain("material lines", profile);
         Assert.DoesNotContain("Acquired ·", profile);
-        Assert.Single(Regex.Matches(html, "<summary>Combat</summary>"));
-        string combat = html.Split("<summary>Combat</summary>")[1].Split("</details>")[0];
+        Assert.Single(Regex.Matches(html, "<summary>Combat · UTC · "));
+        string combat = html.Split("<summary>Combat · UTC · ")[1].Split("</details>")[0];
         Assert.DoesNotContain("participation", combat);
         Assert.Equal(2, Regex.Matches(combat, "enemy ship destroyed").Count);
         Assert.Contains("Steel<br>2 t of Copper", html);

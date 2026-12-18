@@ -5,6 +5,7 @@ TestResults/
 *.user
 *.suo
 /output/
+/dist/
 /state/
 Journal*.log
 Journal*.LOG

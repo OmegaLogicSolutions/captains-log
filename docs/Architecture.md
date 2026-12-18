@@ -24,7 +24,7 @@ The new console consumes the same public M0 library as diagnostics. Processor ch
 
 ### Persistence and recovery
 
-Assignment 007A requires an explicit rebuild of version 1. One local history.json (version 6 as of Assignment 009A) holds the filename ledger, multipart cursor and isolated career records. Each contains breadcrumbs, fleet, finalized totals and entries, and the open day. This avoids coordinating separate commits when one file spans careers. Costs include loading the full derived history and rewriting it on changes. No raw archive or database is needed.
+Assignment 007A requires an explicit rebuild of version 1. One local history.json (version 8 as of Assignment 011A) holds the filename ledger, multipart cursor and isolated career records. Each contains breadcrumbs, fleet, finalized totals and entries, and the open day. This avoids coordinating separate commits when one file spans careers. Costs include loading the full derived history and rewriting it on changes. No raw archive or database is needed.
 
 A run stages reports, flushes the replacement snapshot and renames it in the same directory before publishing HTML. Use a private local filesystem supporting atomic replacement. An interruption before commit leaves the old ledger authoritative. After commit, rerunning repairs missing or stale reports without replay. Generated reports for careers absent after a rebuild move to chronicle.html.previous. Temporary files may remain after interruption. Keep backups before rebuilding. Empty rebuilds with no eligible sources fail. Edited sources with the same filename are ignored. Earlier newly discovered files require a full rebuild to preserve ordering.
 
@@ -73,3 +73,21 @@ ExplorationLog resolves name-only observations within their career and system. I
 Engineering tracks slot continuity separately from the current work session. A named recipe may span grade-specific IDs. The session source separates work across travel, docking, reloads and intervening activities without resetting the last completed grade. Only consecutive matching modifications form a displayed range. Cumulative construction grouping projects existing per-market totals into sorted system and project sections. Neither presentation contributes events back to the totals.
 
 See [Assignment 009A](Assignment009A.md) for the evidence review and regression comparison.
+
+## Assignment 010 — Desktop host and local publication
+
+CaptainLog.Desktop is a Windows Forms WinExe for net10.0-windows. It references the existing Chronicle executable assembly through friend access, as the tests do. This keeps one CLI entry point and one processor implementation without moving historical models into a new public library. The tradeoff is a build-time dependency on the CLI assembly. Forms, shell folder lookup, browser and Explorer launching stay in Desktop. The CLI and journal library retain their existing targets.
+
+The form resolves FOLDERID_SavedGames with SHGetKnownFolderPath and obtains Documents through Environment.SpecialFolder. DesktopSettings keeps directories and last success separately in local application data. ChronicleWorkspace rejects an unconfirmed rebuild. The UI runs synchronous processing on a worker, disables conflicting commands and updates status on return. The existing exclusive output lease protects against concurrent processes including the CLI. ChronicleFile lists marked reports in the established per-career directories. It uses the unique directory label, including suffixes created by career resets.
+
+ChroniclePaths checks folder separation and rejects redirects at managed output entries. Processor stages reconstruction, then copies and flushes the previous snapshot under a unique backups name before committing a rebuild. There is no automatic rebuild on incompatibility. Backup or reconstruction failures before commit leave the old ledger authoritative. Report publication remains after the atomic snapshot commit. A failure there calls for a normal update to regenerate the views. Recovery instructions are in the [alpha guide](AlphaGuide.txt).
+
+The desktop header and footer read the same embedded PNG bytes used by the HTML renderer. The icon is compiled into the Windows executable. New daily fragments carry a service marker and precise source anchors. For pre-desktop version 6 fragments the renderer uses retained evidence to add day-level targets outside the unchanged fragment for previously unlinked service events. One day remains one sortable child. Earlier precise links continue to work. The historical model and snapshot version stayed unchanged in Assignment 010.
+
+## Assignment 011
+
+Version 7 adds a mission index per career, a short-lived same-ship refinery balance, working activity details and aggregate supporting transactions. Finalization retains rendered days and cumulative measures with navigation sources. Prior acceptance evidence travels with each relevant working activity so later observations cannot rewrite earlier details. Version 6 lacks the underlying activity evidence even when its JSON can be parsed. Explicitly rebuild from available journals with backup. See [coverage and validation](Assignment011.md).
+
+## Assignment 011A
+
+Version 8 keeps original mission objectives and working-day supporting references. The renderer now selects significant survey runs separately from aggregation. Stored day HTML cannot be regenerated consistently from version 7 totals. Use the protected Full Rebuild workflow for all prior versions. See [refinement and validation](Assignment011A.md).

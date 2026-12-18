@@ -1,0 +1,70 @@
+CAPTAIN'S LOG  |  0.5.1-alpha  |  WINDOWS x64
+Developed by Omega Logic Solutions
+Unofficial Elite Dangerous companion. Not endorsed by Frontier Developments.
+
+Getting started
+Extract the entire ZIP to a private folder and double-click CaptainLog.exe.
+No installer, administrative privileges or separate .NET installation is needed.
+This is an unsigned closed alpha. Only run a copy obtained from the developer.
+
+The journal folder defaults to Frontier Developments\Elite Dangerous under
+your Windows Saved Games folder. The output defaults to Captain's Log under
+Documents. Use Browse or enter full paths to change them. Keep output separate
+from the journals. Choose a private local folder you can write to, preferably
+outside sync services. Use a dedicated output folder per journal collection.
+Your selections are saved separately from history in %LOCALAPPDATA%\CaptainLog.
+
+Updating and reading
+Choose Update Chronicle to process completed journals for all Commanders.
+A journal still in use may be deferred. Close the game normally and update again.
+No new completed journals is a successful result. This utility does not monitor
+live play. Leave it open during updates. Only one update can use an output folder.
+
+Choose the career in the list, then Open Chronicle to launch your usual browser.
+The list uses folder names. Suffixes such as _2 distinguish duplicate names and
+resets. Expand sections and follow the links to dates, vessels and discoveries.
+Open Output Folder shows all generated files. Each report is a standalone HTML
+file under careers\<career>. An update can recreate a missing report.
+
+Full Rebuild and recovery
+This alpha needs snapshot version 8. For 0.5.0-alpha or earlier, keep the old
+application and output until you verify that all source journals are available.
+Use Full Rebuild to regenerate all finalized daily entries, or select an
+empty output folder and run Update Chronicle to start a separate history.
+
+Use Update Chronicle for routine work. Full Rebuild asks for confirmation and
+starts over using only the available completed journals. Older history may be
+lost if files are missing. First keep a separate copy of the whole output folder.
+Before replacing history.json the program saves the previous snapshot as
+backups\history-<UTC date and time>-<unique code>.json. A failed backup stops
+replacement. Partial .tmp files are not backups. Backups are not auto-deleted.
+
+To recover, close the app and preserve your current output. Copy a finished
+backup to a new empty output folder and rename the copy history.json.
+Select that folder and the corresponding journal collection. Use the matching
+application version and Update Chronicle to recreate the reports. If a report
+could not be written after a successful state save, close any program locking it
+and retry Update Chronicle. An incompatible snapshot is never upgraded silently.
+Future alphas may require an explicit rebuild with all original journals.
+
+Privacy, limitations and feedback
+Processing is local. There is no telemetry, cloud upload or automatic updater.
+Output, backups and logs may contain private data. Windows may independently
+sync Documents. Keep your own backups. Source journals are read-only.
+Coverage depends on recorded events. Missing journals leave gaps. Discovery
+and first footfall reflect historical evidence, not official game credit.
+Expand Missions, Mining and Materials under Career statistics for observed
+events. Active lists cannot establish outcomes. Refining counts production.
+Only sales with traceable provenance are marked as mining sales. They are
+already part of commerce. Gathering, rewards, trades and spending are separate.
+These records cannot establish current inventory or official totals.
+Campaign recognition remains future work.
+
+If there is a problem, check folder paths, permissions and free space. Send the
+developer the app version, Windows version, steps and sanitized error text.
+Review processing.log and errors.log under %LOCALAPPDATA%\CaptainLog privately.
+Do not send raw journals, history, reports, full logs, account identifiers or
+private messages. Include only redacted excerpts needed to explain the issue.
+
+The product and developer artwork were supplied by the product owner.
+Microsoft .NET runtime license and third-party notices accompany this package.

@@ -42,6 +42,8 @@ internal sealed record Career(string Fid, string Name, string Directory)
     public string? NearbyBody { get; set; }
     public bool OnSurface { get; set; }
     public ExplorationLog Exploration { get; init; } = new();
+    public Dictionary<long, Mission> Missions { get; init; } = [];
+    public RefineryHold Refinery { get; init; } = new();
     public ActivityContext Context { get; init; } = new();
     public Occupancy Control { get; init; } = new();
     public Dictionary<long, Vessel> Fleet { get; init; } = [];
@@ -91,15 +93,20 @@ internal sealed record Travel(RecordSource Source, DateTimeOffset? Time, string 
 
 internal sealed record Entry(DateOnly Date, string Html, List<Evidence> Sources);
 
+internal sealed record MissionNote(string Activity, string Title, Evidence? Acceptance);
+
 internal sealed record Evidence(RecordSource Source, DateTimeOffset? Time, long? Vessel);
 
 internal sealed record Day(DateOnly Date, List<Travel> Route)
 {
+    public List<MissionNote> MissionNotes { get; init; } = [];
+    public ResourceTotals Support { get; init; } = new();
     public List<Activity> Activities { get; init; } = [];
 
     public Totals Summarize()
     {
         Totals totals = new();
+        totals.Actions.Operations.Resources.Include(Support);
         foreach (Travel item in Route)
         {
             if (item.Visit && item.SystemName is string system)

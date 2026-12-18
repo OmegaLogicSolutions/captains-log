@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CaptainLog.Tests", "tests\C
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CaptainLog.Chronicle", "src\CaptainLog.Chronicle\CaptainLog.Chronicle.csproj", "{598FD85C-29B5-48B6-9547-1B545307ECFE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CaptainLog.Desktop", "src\CaptainLog.Desktop\CaptainLog.Desktop.csproj", "{045D721D-756B-438E-BB7A-034416252A4F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -37,6 +39,10 @@ Global
 		{598FD85C-29B5-48B6-9547-1B545307ECFE}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{598FD85C-29B5-48B6-9547-1B545307ECFE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{598FD85C-29B5-48B6-9547-1B545307ECFE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{045D721D-756B-438E-BB7A-034416252A4F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{045D721D-756B-438E-BB7A-034416252A4F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{045D721D-756B-438E-BB7A-034416252A4F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{045D721D-756B-438E-BB7A-034416252A4F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -46,5 +52,6 @@ Global
 		{8D47EE93-D13C-4495-819C-A860B4949D73} = {6655F4CE-F690-410A-AACB-72C1B83D516C}
 		{C60D1001-B157-4DE8-8192-A2CDCEE7C5D4} = {DBCFDE87-4A92-4FB9-8A7D-40B489A1566B}
 		{598FD85C-29B5-48B6-9547-1B545307ECFE} = {6655F4CE-F690-410A-AACB-72C1B83D516C}
+		{045D721D-756B-438E-BB7A-034416252A4F} = {6655F4CE-F690-410A-AACB-72C1B83D516C}
 	EndGlobalSection
 EndGlobal

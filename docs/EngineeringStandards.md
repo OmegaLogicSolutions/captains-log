@@ -123,6 +123,10 @@ These standards apply once source control has been established.
 - Do not perform destructive source control operations without authorization.
 - Do not commit or push changes without authorization.
 
+### Closed alpha publication
+
+Build the Windows x64 distribution with `scripts/Publish.ps1` and review the archive contents against the explicit file list. Keep the distributable under `dist/` and staging under `output/validation/`. Check the extracted executable outside the checkout using Demo journals or synthetic data and isolated preferences. Compare the resulting state and reports with the CLI. Record the actual test environment, backup and failure checks, browser coverage and any clean-machine checks still outstanding. Keep Windows Forms and shell integration in the desktop host.
+
 ## 11. Definition of Done
 
 Implementation work is considered ready for review when:

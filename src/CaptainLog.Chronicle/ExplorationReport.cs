@@ -59,29 +59,15 @@ internal static class ExplorationReport
         _ => $"{string.Join(", ", phrases.SkipLast(1))}, and {phrases[^1]}"
     };
 
-    private static int PartialSurveys(List<Activity> items)
-    {
-        // A completion can refer to a survey begun in an earlier block.
-        HashSet<string?> finished = items.Where(a => a.FindingType == Discovery.Complete)
-            .Select(a => a.SystemName).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return items.Count(a => a.FindingType == Discovery.Surveyed && !finished.Contains(a.SystemName));
-    }
-
     public static string Overview(ActivityBlock block, string vessel)
     {
-        List<Activity> items = block.Items;
         Dictionary<Discovery, int> counts = block.Summary.Findings;
         int Total(Discovery type) => counts.GetValueOrDefault(type);
         List<string> survey = [];
         int complete = Total(Discovery.Complete);
-        int started = PartialSurveys(items);
         if (complete > 0)
         {
             survey.Add($"fully surveyed {Count(complete, "system")}");
-        }
-        if (started > 0)
-        {
-            survey.Add($"began surveying {Count(started, complete > 0 ? "other system" : "system")}");
         }
         void Include(List<string> phrases, Discovery type, string verb, string noun, string? plural = null)
         {
@@ -125,32 +111,20 @@ internal static class ExplorationReport
 
     public static void Details(StringBuilder html, ActivityBlock block)
     {
-        Dictionary<Discovery, int> totals = block.Summary.Findings;
-        List<string> ordinary = [];
-        int partial = PartialSurveys(block.Items);
-        if (partial > 0)
-        {
-            ordinary.Add($"Surveys begun without recorded completion · {partial:N0}");
-        }
-        foreach (Discovery type in new[] { Discovery.Complete, Discovery.Detailed, Discovery.Discovered })
-        {
-            if (totals.TryGetValue(type, out int count))
-            {
-                ordinary.Add($"{Label(type)} · {count:N0}");
-            }
-        }
-        if (ordinary.Count > 0)
-        {
-            html.Append($"<p>{string.Join(" | ", ordinary)}</p>");
-        }
         foreach (var system in block.Items.GroupBy(a => a.SystemName, StringComparer.OrdinalIgnoreCase))
         {
-            if (!system.Any(a => a.Place != null || a.FindingType == Discovery.Uncharted ||
-                a.FindingType == Discovery.Analysis || Coverage.Contains(a.FindingType!.Value)))
+            string[] surveys = system.Where(a => a.FindingType is Discovery.Complete or Discovery.Detailed or Discovery.Discovered)
+                .GroupBy(a => a.FindingType).Select(g => g.Key == Discovery.Complete
+                    ? "Fully surveyed" : $"{Label(g.Key)} · {g.Count():N0}").ToArray();
+            if (system.All(a => a.FindingType == Discovery.Surveyed))
             {
                 continue;
             }
-            html.Append($"<h4>{Encode(system.Key)}</h4>");
+            html.Append($"<h4>{Encode(system.Key ?? "System unidentified")}</h4>");
+            if (surveys.Length > 0)
+            {
+                html.Append($"<p>{string.Join(" · ", surveys)}</p>");
+            }
             if (system.Any(a => a.FindingType == Discovery.Uncharted))
             {
                 html.Append("<p>Previously uncharted system</p>");
@@ -162,7 +136,9 @@ internal static class ExplorationReport
             foreach (var body in system.Where(a => a.Place != null || a.FindingType == Discovery.Analysis)
                 .GroupBy(a => a.Place, StringComparer.OrdinalIgnoreCase))
             {
-                BodyDetails(html, body);
+                html.Append("<div class=\"celestial\">");
+                BodyDetails(html, system.Key, body);
+                html.Append("</div>");
             }
         }
     }
@@ -176,27 +152,32 @@ internal static class ExplorationReport
         _ => throw new ArgumentOutOfRangeException(nameof(type))
     };
 
-    private static void BodyDetails(StringBuilder html, IGrouping<string?, Activity> body)
+    private static void BodyDetails(StringBuilder html, string? system, IGrouping<string?, Activity> body)
     {
         string[] support = body.Where(a => a.FindingType == Discovery.Support).Select(a => Encode(a.Description)).Distinct().ToArray();
         string suffix = support.Length == 0 ? "" : $" — Supported by {string.Join(", ", support)}";
-        html.Append($"<p><strong>{Encode(body.Key ?? "Unidentified body")}{suffix}</strong></p>");
-        Activity[] findings = body.Where(a => a.FindingType is not (Discovery.Support or Discovery.Analysis)).ToArray();
-        if (findings.Length > 0)
+        string label = body.Key ?? "Unidentified body";
+        if (system != null && label.StartsWith(system + " ", StringComparison.OrdinalIgnoreCase))
         {
-            html.Append("<ul>");
-            foreach (Activity item in findings)
-            {
-                Discovery type = item.FindingType!.Value;
-                string anchor = Categories.Contains(type) ? $" id=\"{Anchor(item.Evidence.Source)}\"" : "";
-                html.Append($"<li{anchor}>{Singular(type)}</li>");
-            }
-            html.Append("</ul>");
+            label = "Body " + label[(system.Length + 1)..];
         }
+        html.Append($"<strong>{Encode(label)}</strong>");
+        List<string> findings = [];
+        foreach (Activity item in body.Where(a => a.FindingType is not (Discovery.Support or Discovery.Analysis)))
+        {
+            Discovery type = item.FindingType!.Value;
+            findings.Add(Categories.Contains(type)
+                ? $"<span id=\"{Anchor(item.Evidence.Source)}\">{Singular(type)}</span>" : Singular(type));
+        }
+        if (findings.Count > 0)
+        {
+            html.Append($" — {string.Join(", ", findings)}");
+        }
+        html.Append(suffix);
         Activity[] specimens = body.Where(a => a.FindingType == Discovery.Analysis).ToArray();
         if (specimens.Length > 0)
         {
-            html.Append("<strong>Biological analyses</strong><ul>");
+            html.Append("<br><strong>Biological analyses</strong><ul>");
             foreach (Activity specimen in specimens)
             {
                 html.Append($"<li>{Encode(specimen.Description)}</li>");

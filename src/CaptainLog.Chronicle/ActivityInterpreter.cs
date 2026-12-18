@@ -85,13 +85,20 @@ internal sealed partial class ActivityInterpreter(Career career, JournalRecord r
                 ReadCombat();
                 break;
         }
+        ReadOperations();
         ReadFreight();
         ReadExploration();
     }
 
+    private sealed record Observation(Discovery Type, string? SystemName, string? Body);
+
+    private void AddFinding(Discovery type, long? vessel, string? system, string? body = null, string? description = null) =>
+        Add(Finding, vessel, description, observation: new(type, system, body));
+
     private void Add(ActionKind kind, long? ship = null, string? description = null, long? quantity = null,
         decimal? credits = null, long? project = null, string? commodity = null, PurchaseContext[]? suppliers = null,
-        Modification? modification = null, string? support = null, string? opponent = null, string? system = null, string? body = null, Discovery? finding = null)
+        Modification? modification = null, string? support = null, string? opponent = null, Observation? observation = null,
+        Work? work = null)
     {
         if (career.GameplayDate is not DateOnly date)
         {
@@ -105,14 +112,23 @@ internal sealed partial class ActivityInterpreter(Career career, JournalRecord r
         string? label = ship is long id ? career.Fleet.GetValueOrDefault(id)?.Label : null;
         MarketSite? site = kind is Purchase or MarketSale or Delivery or Biology or Cartography ? Site() : null;
         Engagement? engagement = kind is Participation or Bond or CapitalBond or Bounty or PlayerKill or Death
-            ? Context.ConflictZone : null;
+            || work?.Kind == WorkKind.Gather ? Context.ConflictZone : null;
         string? place = engagement?.Intensity ?? site?.Station ?? Fields.Display(Data, "StationName")
             ?? (Id("MarketID") == null ? career.Location : null);
+        string? system = observation == null ? Data.Text("StarSystem") ?? career.SystemName : observation.SystemName;
+        if (observation != null)
+        {
+            place = observation.Body;
+        }
+        else if (work?.Kind == WorkKind.Gather)
+        {
+            place = Fields.Display(Data, "StationName") ?? Data.Text("Body") ?? career.Location;
+        }
         int routeIndex = day.Route.Count + (kind == Destination && record.EventName is "FSDJump" or "CarrierJump" ? 1 : 0);
         day.Activities.Add(new(new(record.Source, record.Timestamp, ship), routeIndex, kind, label,
-            kind == Finding ? system : Data.Text("StarSystem") ?? career.SystemName, kind == Finding ? body : place,
+            system, place,
             description, quantity, credits, project, commodity, suppliers, kind is not (Finding or Destination or Biology or Cartography) && Walking,
-            ship is long key && career.Fleet.GetValueOrDefault(key)?.Name != null, site, engagement, modification, support, opponent, finding));
+            ship is long key && career.Fleet.GetValueOrDefault(key)?.Name != null, site, engagement, modification, support, opponent, observation?.Type, work));
     }
 
     private bool IsEmpty(string key) =>

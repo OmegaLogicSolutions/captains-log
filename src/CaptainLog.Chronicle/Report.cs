@@ -35,6 +35,7 @@ internal static class Report
             <!doctype html><html lang="en"><meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <title>Captain’s Log</title>
+            """ + $"<link rel=\"icon\" type=\"image/png\" href=\"{Branding.DataUri(Branding.Product)}\">" + """
             <style>
             body{max-width:64rem;margin:auto;padding:4vw;background:#111b29;color:#edf4fa;font:1rem/1.6 system-ui;overflow-wrap:anywhere}
             h1,h2{color:#ffbe73}article,body>details{border-top:1px solid #486175;padding:1rem 0}
@@ -42,11 +43,21 @@ internal static class Report
             button{background:#24364d;border:0;padding:.7rem;margin:1rem 0}
             small,li{color:#bdcedd}li{padding:.3rem}
             a{color:inherit;text-decoration:underline dotted #87d9ec;text-underline-offset:.2em}
+            .celestial{margin-inline-start:clamp(.5rem,2vw,1.125rem);padding-inline-start:.85rem;border-inline-start:2px solid #486175}
+            .celestial strong{color:#bfe9f4}.celestial ul{margin-block:.1rem .35rem}
+            article details :is(h4,p,ul){margin-block:.25rem}article details h4{margin-top:.65rem}
+            header,footer{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+            header h1{flex:1;min-width:12rem}footer{margin-top:2rem;padding-top:1rem;border-top:1px solid #486175}
+            details details,details article,details div[id^="vessel-"]{margin-inline-start:clamp(.35rem,2vw,1.125rem)}
+            details :is(ul,ol){padding-inline-start:1.25rem}
+            @media(max-width:38rem){details details details details{margin-inline-start:.25rem}}
             </style><body>
             """);
-        html.Append($"<h1 id=\"top\">Captain’s Log · CMDR {Encode(career.Name)}</h1>");
+        html.Append($"<header id=\"top\"><img width=\"64\" height=\"64\" src=\"{Branding.DataUri(Branding.Product)}\" alt=\"\">" +
+            $"<h1>Captain’s Log · CMDR {Encode(career.Name)}</h1></header>");
         html.Append($"<p>Recorded history · {Encode(career.Directory)} · Available journals only</p>");
         html.Append($"<details><summary>Career statistics</summary><p>{Summary(totals)}</p>");
+        OperationsReport.Summary(html, totals.Actions.Operations, career);
         ExplorationReport.Summary(html, totals.Actions, career.Exploration.Landings, career);
         ActivityReport.Summary(html, totals.Actions, career.Context, true);
         if (career.Context.Ranks.Count > 0)
@@ -80,6 +91,7 @@ internal static class Report
                 if (totals.ShipActions.TryGetValue(id, out Accomplishments? actions) || landings > 0)
                 {
                     actions ??= new();
+                    OperationsReport.Summary(html, actions.Operations);
                     ExplorationReport.Summary(html, actions, landings);
                     ActivityReport.Summary(html, actions, career.Context, true, true);
                 }
@@ -108,12 +120,30 @@ internal static class Report
             </details><details open><summary>Historical chronicle</summary>
             <button id="sort">Show oldest first</button><main>
             """);
+        HashSet<CaptainLog.Journals.RecordSource> legacyTargets = totals.ShipActions.Values.SelectMany(a => a.Service)
+            .Where(s => s.Kind is ActionKind.Outfitting or ActionKind.ModuleChange or ActionKind.Engineering or ActionKind.Experimental or ActionKind.Rebuy)
+            .Select(s => s.Source).ToHashSet();
         foreach (Entry entry in entries.OrderByDescending(e => e.Date))
         {
-            html.Append(entry.Html);
+            // Version 6 days written before the desktop release have no per-event service anchors.
+            if (!entry.Html.StartsWith("<!--service-->", StringComparison.Ordinal))
+            {
+                StringBuilder links = new();
+                foreach (Evidence evidence in entry.Sources.Where(e => legacyTargets.Remove(e.Source)))
+                {
+                    links.Append($"<span id=\"{Anchor(evidence.Source)}\"></span>");
+                }
+                html.Append($"<div>{links}{entry.Html}</div>");
+            }
+            else
+            {
+                html.Append(entry.Html);
+            }
         }
+        html.Append($"</main></details><footer><img width=\"40\" src=\"{Branding.DataUri(Branding.Developer)}\" alt=\"\">" +
+            "<small>Developed by Omega Logic Solutions<br>Unofficial Elite Dangerous companion. Not endorsed by Frontier Developments.</small></footer>");
         return html.Append("""
-            </main></details><script>
+            <script>
             const button=document.querySelector('#sort'), days=document.querySelector('main');
             function reveal(hash) {
               const profile=document.getElementById(hash.slice(1));
@@ -158,7 +188,7 @@ internal static class Report
 
     public static Entry Complete(Career career, Day day, Totals daily)
     {
-        StringBuilder html = new($"<article><h2>{day.Date:yyyy-MM-dd}</h2>");
+        StringBuilder html = new($"<!--service--><article><h2>{day.Date:yyyy-MM-dd}</h2>");
         IEnumerable<string> ships = day.Route.Select(t => (Id: t.Ship, t.ShipLabel))
             .Concat(day.Activities.Select(a => (Id: a.Evidence.Vessel, a.ShipLabel)))
             .Where(s => s.Id is long id && career.Fleet.GetValueOrDefault(id)?.Auxiliary == false)
@@ -168,11 +198,18 @@ internal static class Report
         {
             html.Append($"<p>{Summary(daily)}</p>");
         }
-        ActivityReport.Summary(html, daily.Actions, career.Context, false);
+        OperationsReport.Support(html, day.Support);
+        OperationsReport.MissionContext(html, day);
+        ActivityReport.Summary(html, daily.Actions, career.Context, false, daily: true);
         List<ActivityBlock> blocks = ActivityBlock.Consolidate(day);
         html.Append($"<p>{Narrative(career, day, daily, blocks)}</p>");
         for (int index = 0; index < blocks.Count;)
         {
+            if (blocks[index].Type == ActivityType.Procurement && blocks[index].Items.Count == 1)
+            {
+                index++;
+                continue;
+            }
             if (blocks[index].Type == ActivityType.Combat)
             {
                 ActivityReport.Combat(html, career, blocks, ref index);
@@ -236,7 +273,7 @@ internal static class Report
         {
             sentences.Add($"The day’s hyperspace jumps covered {daily.Travel.Distance:N2} LY.");
         }
-        return sentences.Count > 0 ? string.Join(" ", sentences) : $"The log records travel by {subject}.";
+        return sentences.Count > 0 ? string.Join(" ", sentences) : day.Route.Count > 0 ? $"The log records travel by {subject}." : "";
     }
 
     private static void DescribeRoute(Career career, Day day, int from, int until, string subject, List<string> sentences)

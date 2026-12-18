@@ -113,7 +113,7 @@ internal sealed partial class ActivityInterpreter
             Survey.FirstFootfalls => Discovery.FirstAll,
             _ => throw new ArgumentOutOfRangeException(nameof(award))
         };
-        Add(Finding, Primary, system: survey.Name, finding: type);
+        AddFinding(type, Primary, survey.Name);
     }
 
     private void ObserveBody(string kind, string system, SystemSurvey survey)
@@ -132,7 +132,7 @@ internal sealed partial class ActivityInterpreter
         name ??= survey.Names.GetValueOrDefault(id) ?? $"Body {id}";
         void ReportBody(Discovery type)
         {
-            Add(Finding, Primary, system: survey.Name, body: name, finding: type);
+            AddFinding(type, Primary, survey.Name, name);
         }
         switch (kind)
         {
@@ -187,19 +187,19 @@ internal sealed partial class ActivityInterpreter
         if (Negative("WasDiscovered") && (facts & (BodyFacts.Known | BodyFacts.Discovered)) == 0)
         {
             facts |= BodyFacts.Discovered;
-            Add(Finding, Primary, system: survey.Name, finding: Discovery.Discovered);
+            AddFinding(Discovery.Discovered, Primary, survey.Name);
         }
         if (Data.Text("ScanType") == "Detailed" && !facts.HasFlag(BodyFacts.Detailed))
         {
             facts |= BodyFacts.Detailed;
             Award(survey, Survey.Started);
-            Add(Finding, Primary, system: survey.Name, finding: Discovery.Detailed);
+            AddFinding(Discovery.Detailed, Primary, survey.Name);
         }
         if (!facts.HasFlag(BodyFacts.Noteworthy) && Noteworthy() is Discovery category)
         {
             facts |= BodyFacts.Noteworthy;
             Log.Encounters.Add(new(category, survey.Name!, name, record.Source));
-            Add(Finding, Primary, system: survey.Name, body: name, finding: category);
+            AddFinding(category, Primary, survey.Name, name);
         }
         return facts;
     }
@@ -230,11 +230,11 @@ internal sealed partial class ActivityInterpreter
             Log.Species.Add(species);
         }
         string specimen = SpecimenName();
-        Add(Finding, Primary, specimen, system: system, body: body, finding: Discovery.Analysis);
+        AddFinding(Discovery.Analysis, Primary, system, body, specimen);
         if (career.Control.Deployed is long id && career.Fleet.TryGetValue(id, out Vessel? auxiliary) &&
             Primary is long parent && auxiliary.Parents.Contains(parent))
         {
-            Add(Finding, parent, auxiliary.Label, system: system, body: body, finding: Discovery.Support);
+            AddFinding(Discovery.Support, parent, system, body, auxiliary.Label);
         }
     }
 

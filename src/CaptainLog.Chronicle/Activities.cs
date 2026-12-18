@@ -7,14 +7,14 @@ internal enum ActionKind
 {
     Promotion, PowerRank, GoalReward, Acquisition, Sale, Naming, Engineering, Experimental, Outfitting, ModuleChange, CreditedDestruction,
     Purchase, MarketSale, Delivery, Bond, CapitalBond, Bounty, BondRedemption, BountyRedemption,
-    Participation, PlayerKill, Death, Destruction, Rebuy, FighterLoss, SrvLoss, Finding, Destination, Cartography, Biology
+    Participation, PlayerKill, Death, Destruction, Rebuy, FighterLoss, SrvLoss, Finding, Destination, Cartography, Biology, Operation
 }
 
 internal sealed record Activity(Evidence Evidence, int RouteIndex, ActionKind Kind, string? ShipLabel,
     string? SystemName, string? Place, string? Description, long? Quantity, decimal? Credits,
     long? Project, string? Commodity, PurchaseContext[]? Suppliers, bool OnFoot,
     bool Named, MarketSite? Site, Engagement? Engagement, Modification? Modification,
-    string? Support, string? Opponent, Discovery? FindingType = null);
+    string? Support, string? Opponent, Discovery? FindingType = null, Work? Work = null);
 
 internal sealed record Engagement(RecordSource Arrival, string Intensity);
 internal sealed record MarketSite(long? Market, string? Station, string? SystemName, string? Type);
@@ -51,6 +51,7 @@ internal sealed class Materials
 
 internal sealed class Accomplishments
 {
+    public OperationTotals Operations { get; init; } = new();
     public Dictionary<Discovery, int> Findings { get; init; } = [];
     public List<ServiceRecord> Service { get; init; } = [];
     public Dictionary<ActionKind, Measure> Counts { get; init; } = [];
@@ -62,6 +63,14 @@ internal sealed class Accomplishments
 
     public void Record(Activity item, bool vessel = false)
     {
+        if (item.Work != null)
+        {
+            Operations.Record(item, vessel);
+            if (item.Kind == Operation)
+            {
+                return;
+            }
+        }
         if (item.FindingType is Discovery type)
         {
             Findings[type] = Findings.GetValueOrDefault(type) + 1;
@@ -104,6 +113,7 @@ internal sealed class Accomplishments
 
     public void Include(Accomplishments other)
     {
+        Operations.Include(other.Operations);
         MaterialLines += other.MaterialLines;
         Service.AddRange(other.Service);
         foreach ((ActionKind kind, Measure value) in other.Counts)

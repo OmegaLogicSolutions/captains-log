@@ -5,27 +5,30 @@ namespace CaptainLog.Chronicle;
 
 internal sealed class Processor(TimeZoneInfo zone, TextWriter diagnostics)
 {
-    private const int Version = 6;
+    private const int Version = 8;
+
+    public int NewJournals { get; private set; }
+    public string? BackupPath { get; private set; }
 
     public History Run(string source, string output, bool rebuild = false)
     {
+        NewJournals = 0;
+        BackupPath = null;
+        ChroniclePaths.Validate(source, output);
         DiscoveryResult discovery = new JournalDiscovery().Discover(source);
         if (discovery.Problems.Count != 0)
         {
             throw new InvalidDataException(string.Join(Environment.NewLine, discovery.Problems));
         }
-        if (Path.GetRelativePath(source, output) == ".")
-        {
-            throw new ArgumentException("Choose a separate output directory.");
-        }
 
         Directory.CreateDirectory(output);
-        using FileStream lease = new(Path.Combine(output, ".lock"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+        using FileStream lease = Acquire(output);
         string path = Path.Combine(output, "history.json");
         History history = rebuild || !File.Exists(path) ? new History { Version = Version } : Load(path);
         int before = history.Processed.Count;
         Process(discovery.Files, history);
-        diagnostics.WriteLine($"Processed {history.Processed.Count - before} new journals.");
+        NewJournals = history.Processed.Count - before;
+        diagnostics.WriteLine($"Processed {NewJournals} new journals.");
         if (rebuild && history.Processed.Count == 0)
         {
             throw new InvalidDataException("No eligible journals for rebuild.");
@@ -38,11 +41,14 @@ internal sealed class Processor(TimeZoneInfo zone, TextWriter diagnostics)
             {
                 throw new InvalidDataException("Invalid career directory.");
             }
-            string folder = Directory.CreateDirectory(Path.Combine(output, "careers", career.Directory)).FullName;
+            string folder = Path.Combine(output, "careers", career.Directory);
+            ChroniclePaths.CheckOutputEntry(folder);
+            Directory.CreateDirectory(folder);
             string report = Path.Combine(folder, "chronicle.html");
             string html = Report.Render(career);
             if (!File.Exists(report) || File.ReadAllText(report) != html)
             {
+                ChroniclePaths.CheckOutputEntry(report + ".tmp");
                 File.WriteAllText(report + ".tmp", html);
                 reports.Add(report);
             }
@@ -56,6 +62,14 @@ internal sealed class Processor(TimeZoneInfo zone, TextWriter diagnostics)
                 JsonSerializer.Serialize(stream, history);
                 stream.Flush(true);
             }
+            if (rebuild)
+            {
+                BackupPath = Backup(path, output);
+                if (BackupPath != null)
+                {
+                    diagnostics.WriteLine($"Previous history backed up to {BackupPath}");
+                }
+            }
             File.Move(path + ".tmp", path, true);
         }
         foreach (string report in reports)
@@ -64,6 +78,52 @@ internal sealed class Processor(TimeZoneInfo zone, TextWriter diagnostics)
         }
         RetireObsoleteReports(output, history);
         return history;
+    }
+
+    private static FileStream Acquire(string output)
+    {
+        try
+        {
+            return new FileStream(Path.Combine(output, ".lock"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+        }
+        catch (IOException error)
+        {
+            throw new IOException("Cannot lock the output folder. Close any other update and check folder access.", error);
+        }
+    }
+
+    private static string? Backup(string path, string output)
+    {
+        try
+        {
+            FileStream existing;
+            try
+            {
+                existing = File.OpenRead(path);
+            }
+            catch (FileNotFoundException)
+            {
+                return null;
+            }
+            using (existing)
+            {
+                string directory = Path.Combine(output, "backups");
+                ChroniclePaths.CheckOutputEntry(directory);
+                Directory.CreateDirectory(directory);
+                string backup = Path.Combine(directory, $"history-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json");
+                using (FileStream copy = new(backup + ".tmp", FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    existing.CopyTo(copy);
+                    copy.Flush(true);
+                }
+                File.Move(backup + ".tmp", backup);
+                return backup;
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException("Backup failed. Existing history is unchanged. Check free space and permissions in the output backups folder.", error);
+        }
     }
 
     private static void RetireObsoleteReports(string output, History history)
@@ -92,7 +152,7 @@ internal sealed class Processor(TimeZoneInfo zone, TextWriter diagnostics)
     {
         using FileStream stream = File.OpenRead(path);
         History? history = JsonSerializer.Deserialize<History>(stream);
-        return history?.Version == Version ? history : throw new InvalidDataException("Incompatible history. Back up output and rerun with --rebuild using all available journals.");
+        return history?.Version == Version ? history : throw new InvalidDataException("Incompatible history. Updated chronicle entries require Full Rebuild (CLI --rebuild) from all available journals. Missing journals may leave gaps. Keep the prior version and its output for recovery.");
     }
 
     private void Process(IReadOnlyList<JournalFile> files, History history)

@@ -6,6 +6,7 @@ public sealed partial class ChronicleTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory().FullName;
     private readonly Processor _processor = new(TimeZoneInfo.Utc, TextWriter.Null);
+    private string Source => Directory.CreateDirectory(Path.Combine(_root, "journals")).FullName;
     private string Output => Path.Combine(_root, "out");
     private string State => Path.Combine(Output, "history.json");
     private const string Identity = "\"event\":\"Commander\",\"FID\":\"A\",\"Name\":\"Red Sky\"";
@@ -171,12 +172,12 @@ public sealed partial class ChronicleTests : IDisposable
 
     private string Write(int day, int hour, int part, params string[] events)
     {
-        string path = Path.Combine(_root, $"Journal.2026-01-{day:00}T{hour:00}0000.{part}.log");
+        string path = Path.Combine(Source, $"Journal.2026-01-{day:00}T{hour:00}0000.{part}.log");
         File.WriteAllLines(path, events.Select(e => $"{{\"timestamp\":\"2026-01-{day:00}T{hour:00}:00:00Z\",{e}}}"));
         return path;
     }
 
-    private History Run(bool rebuild = false) => _processor.Run(_root, Output, rebuild);
+    private History Run(bool rebuild = false) => _processor.Run(Source, Output, rebuild);
 
     [Fact]
     public void CareersSeparateAccountsAndRepeatedResets()
@@ -310,9 +311,9 @@ public sealed partial class ChronicleTests : IDisposable
         File.WriteAllLines(file, lines);
         TimeZoneInfo zone = TimeZoneInfo.CreateCustomTimeZone("Test", TimeSpan.FromHours(2), "Test", "Test");
         Processor local = new(zone, TextWriter.Null);
-        Assert.Equal(1, local.Run(_root, Output).Careers.Single().Working!.Date.Day);
+        Assert.Equal(1, local.Run(Source, Output).Careers.Single().Working!.Date.Day);
         Write(2, 22, 1, Identity, Jump, Shutdown);
-        Assert.Equal(3, local.Run(_root, Output).Careers.Single().Working!.Date.Day);
+        Assert.Equal(3, local.Run(Source, Output).Careers.Single().Working!.Date.Day);
     }
 
     [Fact]
