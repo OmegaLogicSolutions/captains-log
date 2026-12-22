@@ -51,12 +51,14 @@ public sealed partial class ChronicleTests
         Write(1, 2, 1, Parent, Sell + ",\"MarketID\":42", carrier, Buy, Station, Sell, Buy, Shutdown);
         Career career = Run().Careers.Single();
         List<ActivityBlock> blocks = ActivityBlock.Consolidate(career.Working!);
-        Assert.Equal([ActivityType.Carrier, ActivityType.Commerce, ActivityType.Procurement], blocks.Select(b => b.Type));
-        Assert.Equal(300, blocks[0].Summary.Counts[Purchase].Credits);
-        Assert.Equal(210, blocks[0].Summary.Counts[MarketSale].Credits);
+        Assert.Equal([ActivityType.Carrier, ActivityType.Procurement], blocks.Select(b => b.Type));
+        Assert.Equal(600, blocks[0].Summary.Counts[Purchase].Credits);
+        Assert.Equal(420, blocks[0].Summary.Counts[MarketSale].Credits);
         string html = Report.Render(career);
         Assert.Contains("Fleet Carrier Logistics", html);
-        Assert.Contains("ABC-123", html);
+        Assert.Contains("Purchases at fleet carrier ABC-123 in Beta → Sold at Port &lt;East&gt;", html);
+        Assert.Contains("Commodity sales to fleet carriers · 3 t · gross proceeds 210 cr", html);
+        Assert.Contains("Commodity sales to other markets · 3 t · gross proceeds 210 cr", html);
         byte[] state = File.ReadAllBytes(State);
         Assert.Equal(html, Report.Render(Run(true).Careers.Single()));
         Assert.Equal(state, File.ReadAllBytes(State));

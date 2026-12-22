@@ -74,10 +74,10 @@ public sealed partial class ChronicleTests
         Assert.Single(period.Changes);
         Assert.Equal(17, period.Latest);
         Assert.Null(period.Final);
-        Assert.Equal("In progress", career.Goals[42].Status(career.LastTime));
+        Assert.Equal("Active", career.Goals[42].Status(career.LastTime));
         Write(5, 1, 1, Identity, Shutdown);
         career = Run().Careers.Single();
-        Assert.Contains("Ended by schedule", Report.Render(career));
+        Assert.Contains("Concluded", Report.Render(career));
         Assert.Null(career.Goals[42].Completed);
         byte[] state = File.ReadAllBytes(State);
         Assert.Equal(Report.Render(career), Report.Render(Run().Careers.Single()));
@@ -90,7 +90,7 @@ public sealed partial class ChronicleTests
     {
         Write(1, 1, 1, Identity, Enroll, ConcurrentGoals,
             """ "event":"CommunityGoalDiscard","CGID":42 """, Shutdown);
-        Assert.Contains("Withdrawn", Report.Render(Run().Careers.Single()));
+        Assert.DoesNotContain("goal-42", Report.Render(Run().Careers.Single()));
         Write(2, 1, 1, Identity, Enroll, ConcurrentGoals,
             """ "event":"CommunityGoal","CurrentGoals":[{"CGID":42,"PlayerContribution":21,"IsComplete":true,"PlayerPercentileBand":50}] """, Shutdown);
         CommunityCampaign goal = Run().Careers.Single().Goals[42];

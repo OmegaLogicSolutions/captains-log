@@ -19,7 +19,9 @@ internal static class Report
     private static string Summary(Totals totals) =>
         $"{Distance(totals.Travel)} · {totals.Visits} {(totals.Visits == 1 ? "visit" : "visits")} · {totals.Systems.Count} distinct {(totals.Systems.Count == 1 ? "system" : "systems")}";
 
-    public static string Render(Career career)
+    public static string Render(Career career) => Render(career, new Aliases());
+
+    public static string Render(Career career, Aliases aliases)
     {
         Totals totals = new();
         totals.Include(career.Finalized);
@@ -72,7 +74,7 @@ internal static class Report
         {
             html.Append($"<p>Highest single trading transaction · {highest:N0} cr (statistics snapshot)</p>");
         }
-        html.Append($"Last known location · {Encode(Place(career.SystemName, career.Location))}</details>");
+        html.Append($"Last known location · {Aliases.Location(career.SystemName, career.Location, career.Context.Dock?.Station == career.Location ? career.Context.Dock?.Market : null)}</details>");
         html.Append("<details><summary>Vessel profiles</summary>");
         html.Append("<p>Current Fleet includes vessels without a recorded sale. Ownership may have changed.</p>");
         foreach (bool sold in new[] { false, true })
@@ -152,7 +154,7 @@ internal static class Report
         }
         html.Append($"</main></details><footer><img width=\"40\" src=\"{Branding.DataUri(Branding.Developer)}\" alt=\"\">" +
             "<small>Developed by Omega Logic Solutions<br>Unofficial Elite Dangerous companion. Not endorsed by Frontier Developments.</small></footer>");
-        return html.Append("""
+        return aliases.Resolve(html.Append("""
             <script>
             const button=document.querySelector('#sort'), days=document.querySelector('main');
             function reveal(hash) {
@@ -176,7 +178,7 @@ internal static class Report
               button.textContent=newest?'Show oldest first':'Show newest first';
             };
             </script></body></html>
-            """).ToString();
+            """).ToString(), career);
     }
 
     internal static string VesselReference(Career career, long? ship, string? label, bool named)
@@ -214,8 +216,14 @@ internal static class Report
         }
         OperationsReport.Support(html, day.Support);
         OperationsReport.MissionContext(html, day);
-        ActivityReport.Summary(html, daily.Actions, career.Context, false, daily: true);
-        List<ActivityBlock> blocks = ActivityBlock.Consolidate(day);
+        ActivityReport.Summary(html, daily.Actions, career.Context, false, daily: true, activities: day.Activities);
+        List<ActivityBlock> blocks = ActivityBlock.Consolidate(day, out ActivityBlock? materials);
+        if (materials != null)
+        {
+            html.Append("<details><summary>Materials Gathered</summary>");
+            OperationsReport.Incidental(html, materials);
+            html.Append("</details>");
+        }
         html.Append($"<p>{Narrative(career, day, daily, blocks)}</p>");
         for (int index = 0; index < blocks.Count;)
         {
@@ -235,7 +243,7 @@ internal static class Report
         }
         foreach (Travel location in day.Route.Where(t => t.Kind == "Location" && career.Exploration.Records.Values.Any(r => r.Evidence.Source == t.Source)))
         {
-            html.Append($"<p id=\"{Anchor(location.Source)}\">{location.Time:yyyy-MM-dd HH:mm} UTC · {Encode(location.SystemName)}</p>");
+            html.Append($"<p id=\"{Anchor(location.Source)}\">{location.Time:yyyy-MM-dd HH:mm} UTC · {Aliases.SystemLabel(location.SystemName, location.Address)}</p>");
         }
         AppendItinerary(html, day);
         return new Entry(day.Date, html.Append("<small><a href=\"#top\">Back to top</a></small></article>").ToString(),
@@ -263,10 +271,10 @@ internal static class Report
         foreach (Travel item in jumps)
         {
             string time = item.Time?.UtcDateTime.ToString("yyyy-MM-dd HH:mm") ?? "Time unavailable";
-            string route = $"{item.Origin ?? "Unknown origin"} → {item.SystemName ?? "Unknown destination"}";
+            string route = $"{Aliases.SystemLabel(item.Origin ?? "Unknown origin")} → {Aliases.SystemLabel(item.SystemName ?? "Unknown destination", item.Address)}";
             string mode = item.Kind == "CarrierJump" ? "Fleet carrier" :
                 item.Distance is decimal value ? $"{value:N2} LY" : "distance unavailable";
-            html.Append($"<li id=\"{Anchor(item.Source)}\">{time} — {Encode(route)} — {mode}</li>");
+            html.Append($"<li id=\"{Anchor(item.Source)}\">{time} — {route} — {mode}</li>");
         }
         html.Append("</ol></details>");
     }
@@ -300,7 +308,7 @@ internal static class Report
         Travel last = day.Route[until - 1];
         if (from == 0 && first.Kind == "Location")
         {
-            sentences.Add($"{subject} was recorded in {Encode(first.SystemName)}.");
+            sentences.Add($"{subject} was recorded in {Aliases.SystemLabel(first.SystemName, first.Address, narrative: true)}.");
         }
         Travel[] passages = day.Route.GetRange(from, until - from).Where(t => t.Kind is "CarrierJump" or "FSDJump").ToArray();
         int index = 0;
@@ -309,7 +317,7 @@ internal static class Report
             Travel departure = passages[index];
             if (departure.Kind == "CarrierJump")
             {
-                sentences.Add($"A fleet carrier took {subject} to {Encode(departure.SystemName ?? "an unidentified system")}.");
+                sentences.Add($"A fleet carrier took {subject} to {Aliases.SystemLabel(departure.SystemName ?? "an unidentified system", departure.Address, narrative: true)}.");
                 index++;
                 continue;
             }
@@ -324,7 +332,7 @@ internal static class Report
             int count = index - start;
             string aboard = departure.ShipLabel is string label ? $"Aboard {VesselReference(career, departure.Ship, label, departure.Named)}, " : "";
             string jumps = count == 1 ? "one hyperspace jump" : $"{count} hyperspace jumps";
-            string destination = passages[index - 1].SystemName is string end ? $", reaching {Encode(end)}" : "";
+            string destination = passages[index - 1].SystemName is string end ? $", reaching {Aliases.SystemLabel(end, passages[index - 1].Address, narrative: true)}" : "";
             sentences.Add($"{aboard}{subject} made {jumps}{destination}.");
         }
 
@@ -332,11 +340,11 @@ internal static class Report
         {
             string vessel = VesselReference(career, last.Ship, last.ShipLabel, last.Named);
             string aboard = vessel.Length == 0 ? "" : $" aboard {vessel}";
-            sentences.Add($"{subject} landed on {Encode(Place(last.SystemName, last.Place))}{aboard}.");
+            sentences.Add($"{subject} landed on {Aliases.Location(last.SystemName, last.Place, narrative: true)}{aboard}.");
         }
         else if (until == day.Route.Count && last.SystemName != null && last.Kind is not ("FSDJump" or "CarrierJump") && (day.Route.Count > 1 || sentences.Count == 0))
         {
-            sentences.Add($"The last recorded position was in {Encode(last.SystemName)}.");
+            sentences.Add($"The last recorded position was in {Aliases.SystemLabel(last.SystemName, last.Address, narrative: true)}.");
         }
     }
 }

@@ -70,11 +70,12 @@ internal sealed partial class ActivityInterpreter
             mission.Objective = Plain(data.Text("Target_Localised")) ?? Plain(data.Text("Commodity_Localised"));
         }
         string prefix = redirect ? "NewDestination" : "Destination";
-        string destination = Join(Plain(data.Text(prefix + "System")), Plain(data.Text(prefix + "Station")),
-            Plain(data.Text(prefix + "Settlement")));
-        if (destination.Length > 0)
+        MissionDestination destination = new(Plain(data.Text(prefix + "System")), Plain(data.Text(prefix + "Station")),
+            Plain(data.Text(prefix + "Settlement")), Fields.NonNegative(data, prefix + "SystemAddress"),
+            Fields.NonNegative(data, prefix + "MarketID"));
+        if (destination.SystemName != null || destination.Station != null || destination.Settlement != null)
         {
-            mission.Destination = destination;
+            mission.DestinationLocation = destination;
         }
     }
 
@@ -130,7 +131,7 @@ internal sealed partial class ActivityInterpreter
             awards.AddRange(Resources("CommodityReward", Flow.CargoReward, "Cargo"));
         }
         Add(ActionKind.Operation, Pilot, mission.Objective, credits: kind == Completed ? Number(Data, "Reward") : null,
-            work: new(kind, awards.ToArray(), id, mission.Category, mission.Faction, mission.Destination,
+            work: new(kind, awards.ToArray(), id, mission.Category, mission.Faction, mission.DestinationLocation,
                 PriorAcceptance: kind == Accepted ? null : mission.Acceptance, OriginalObjective: mission.OriginalObjective));
     }
 
@@ -190,7 +191,7 @@ internal sealed partial class ActivityInterpreter
         }
         WorkKind kind = Data.Text("UpdateType") == "Collect" ? DepotCollection : DepotDelivery;
         Add(ActionKind.Operation, Pilot, DisplayName(Data, "CargoType"), amount,
-            work: new(kind, MissionId: id, Category: mission?.Category, Faction: mission?.Faction, Destination: mission?.Destination,
+            work: new(kind, MissionId: id, Category: mission?.Category, Faction: mission?.Faction, DestinationLocation: mission?.DestinationLocation,
                 PriorAcceptance: mission?.Acceptance, OriginalObjective: mission?.OriginalObjective, AfterResolution: closed));
     }
 }

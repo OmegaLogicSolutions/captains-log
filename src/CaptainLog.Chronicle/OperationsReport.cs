@@ -6,6 +6,12 @@ namespace CaptainLog.Chronicle;
 
 internal static class OperationsReport
 {
+    private static string MiningLocation(string location, bool narrative = false)
+    {
+        string[] parts = location.Split(" · ", 2);
+        return Aliases.SystemLabel(parts[0], narrative: narrative) + (parts.Length == 2 ? $" · {Encode(parts[1])}" : "");
+    }
+
     private static readonly WorkKind[] Lifecycle = [Accepted, Completed, Failed, Abandoned, Redirected, DepotCollection, DepotDelivery];
     private static readonly WorkKind[] Production = [Prospect, Refine, MinedSale];
     private static readonly WorkKind[] Services = [Trade, Rescue, Fines, Bounties, Broker, Contribution, Synthesis, Pledge, PowerDelivery];
@@ -119,7 +125,7 @@ internal static class OperationsReport
                 html.Append("<details><summary>Recorded locations</summary><ul>");
                 foreach (var pair in totals.Locations.OrderBy(p => p.Key, StringComparer.Ordinal))
                 {
-                    html.Append($"<li><a href=\"#{Anchor(pair.Value)}\">{Encode(pair.Key)}</a></li>");
+                    html.Append($"<li><a href=\"#{Anchor(pair.Value)}\">{MiningLocation(pair.Key)}</a></li>");
                 }
                 html.Append("</ul></details>");
             }
@@ -229,7 +235,7 @@ internal static class OperationsReport
                         : $"{refined.Quantity:N0} t of commodities";
                     actions.Add($"refined {what}");
                 }
-                string where = totals.Locations.Count == 1 ? $" in {Encode(totals.Locations.Keys.Single())}" : "";
+                string where = totals.Locations.Count == 1 ? $" in {MiningLocation(totals.Locations.Keys.Single(), true)}" : "";
                 return $"The Commander {Phrases(actions)}{where}{mode}.";
             case ActivityType.Gathering:
                 long units = totals.Counts[Gather].Quantity;
@@ -306,10 +312,10 @@ internal static class OperationsReport
         if (totals.Counts.ContainsKey(Gather))
         {
             IEnumerable<Activity> pickups = block.Type == ActivityType.Gathering ? block.Items : block.Supporting;
-            string[] places = pickups.Select(a => Place(a.SystemName, a.Place)).OfType<string>().Distinct().ToArray();
+            string[] places = pickups.Where(a => a.SystemName != null || a.Place != null).Select(a => Aliases.Location(a.SystemName, a.Place, a.Site?.Market)).Distinct().ToArray();
             if (places.Length > 0)
             {
-                html.Append($"<p>Collected at {Encode(string.Join(", ", places))}</p>");
+                html.Append($"<p>Collected at {string.Join(", ", places)}</p>");
             }
         }
         AnchorKind(html, totals, Gather);
@@ -334,7 +340,7 @@ internal static class OperationsReport
         {
             foreach (string location in totals.Locations.Keys)
             {
-                html.Append($"<strong>{Encode(location)}</strong>");
+                html.Append($"<strong>{MiningLocation(location)}</strong>");
             }
             foreach (WorkKind kind in new[] { Prospect, Refine })
             {
@@ -367,11 +373,11 @@ internal static class OperationsReport
         AnchorKind(html, totals, service);
         html.Append($"<p>{Amount(service, totals.Counts[service])}</p>");
         foreach (var group in block.Items.Where(i => !string.IsNullOrWhiteSpace(i.Description))
-            .GroupBy(i => new { i.Description, i.SystemName, i.Place }))
+            .GroupBy(i => new { i.Description, i.SystemName, i.Place, i.Site }))
         {
             string units = group.Any(i => i.Quantity != null) ? $" · {group.Sum(i => i.Quantity):N0}" : "";
             string? location = Place(group.Key.SystemName, group.Key.Place);
-            html.Append($"<p>{Encode(group.Key.Description)}{units}{(location == null ? "" : " · " + Encode(location))}</p>");
+            html.Append($"<p>{Encode(group.Key.Description)}{units}{(location == null ? "" : " · " + Aliases.Location(group.Key.SystemName, group.Key.Place, group.Key.Site?.Market))}</p>");
         }
         Breakdown(html, totals.Resources, false, Flow.TradePaid, Flow.TradeReceived, Flow.Synthesis, Flow.Contribution, Flow.Broker);
     }
@@ -396,8 +402,24 @@ internal static class OperationsReport
         }
         string? credits = item.Credits == null ? null : $"{item.Credits:N0} cr";
         string? tonnes = item.Quantity == null ? null : $"{item.Quantity:N0} t";
-        string detail = string.Join(" · ", new[] { stage, title, work.Faction, work.Destination, tonnes, credits }.OfType<string>());
-        html.Append($"<li id=\"{Anchor(item.Evidence.Source)}\">{Encode(detail)}");
+        List<string> fields = new[] { stage, title, work.Faction }.OfType<string>().Select(Encode).ToList();
+        if (work.DestinationLocation is MissionDestination destination)
+        {
+            if (destination.SystemName != null)
+            {
+                fields.Add(Aliases.SystemLabel(destination.SystemName, destination.Address));
+            }
+            if (destination.Station != null)
+            {
+                fields.Add(Aliases.Station(destination.Market, destination.Station));
+            }
+            if (destination.Settlement != null)
+            {
+                fields.Add(Encode(destination.Settlement));
+            }
+        }
+        fields.AddRange(new[] { tonnes, credits }.OfType<string>().Select(Encode));
+        html.Append($"<li id=\"{Anchor(item.Evidence.Source)}\">{string.Join(" · ", fields)}");
         if (work.PriorAcceptance is Evidence accepted)
         {
             string time = accepted.Time?.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'") ?? "time unavailable";

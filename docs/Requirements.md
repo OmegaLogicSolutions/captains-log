@@ -36,3 +36,11 @@ Capture origins before confirmed travel. The collapsed itinerary lists only inte
 [Assignment 012](Assignment012.md) adds independent, concurrent Campaigns scoped to a single career. Require an explicit initial system claim for construction. Keep collective progress separate from personal deliveries. A Community Goal requires positive cumulative personal contribution or reward evidence. Preserve enrollment and separate withdrawals and re-enrollments by CGID. Never sum snapshots, infer units, use inactivity as abandonment or equate completion with collective success.
 
 Show nonempty ongoing and concluded groups above the daily chronicle with links in both directions, including earlier enrollment after qualification. Keep daily resource categories directly readable, group procurement quantities and recorded expenditure by supplier without transaction counts and order system findings consistently. Preserve all underlying measures and require explicit reconstruction of older histories.
+
+### Assignment 012A
+
+Keep uninterrupted primary work together across routine surveying. Retain significant exploration, independent commerce and chronological activity boundaries. Combine associated carrier market legs in either direction and distinguish recorded carrier sale proceeds in daily summaries. Preserve financial, vessel and exploration measures. Combine compatible construction and carrier runs, preserving significant boundaries. Present incidental encoded pickups once per day by category and material, keeping deliberate gathering separate. Apply aliases to reliably identified structured mission destinations. Retain explicit final top-group standings and require completion and positive contribution in the same period when preserving qualification after withdrawal.
+
+Show qualifying goals as Active or Concluded at the latest career evidence. Respect withdrawal, renewed participation, explicit completion and reward evidence. Prefer explicit top-group standings. A balance snapshot cannot establish a reward.
+
+Support optional user-maintained Aliases.json in the output folder. Update finalized and working presentations on ordinary updates, preserve journal identities and protect working output from invalid definitions. See the [guide](AlphaGuide.txt) for lookup rules and recovery.

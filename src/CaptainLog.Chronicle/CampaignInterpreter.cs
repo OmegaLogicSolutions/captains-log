@@ -16,6 +16,10 @@ internal sealed partial class ActivityInterpreter
         switch (record.EventName)
         {
             case "ColonisationSystemClaim" when Id("SystemAddress") is long address:
+                if (Data.Text("StarSystem") is string claimed)
+                {
+                    career.ObserveAddress(claimed, address);
+                }
                 career.Claims.TryAdd(address, new(Data.Text("StarSystem"), CampaignEvidence()));
                 break;
             case "Docked":
@@ -94,9 +98,14 @@ internal sealed partial class ActivityInterpreter
         }
         bool complete = row.Flag("IsComplete");
         CampaignDate date = new(career.Entries.Count, record.Timestamp);
-        if (complete && goal.Completed == null)
+        if (complete && goal.Completed == null && goal.Periods[^1].Withdrawn == null)
         {
             goal.Completed = CampaignEvidence();
+        }
+        if (complete && goal.Completed != null && row.TryGetProperty("IsSuccessful", out JsonElement outcome)
+            && outcome.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            goal.Successful = outcome.GetBoolean();
         }
         GoalPeriod period = goal.Periods[^1];
         if (period.Withdrawn == null)
@@ -106,7 +115,8 @@ internal sealed partial class ActivityInterpreter
             {
                 date = CampaignEvidence();
             }
-            period.Observe(date, amount, Fields.NonNegative(row, "PlayerPercentileBand"), complete);
+            period.Observe(date, amount, Fields.NonNegative(row, "PlayerPercentileBand"), complete,
+                row.Flag("PlayerInTopRank") && Fields.NonNegative(row, "TopRankSize") is long size and > 0 ? size : null);
         }
     }
 }

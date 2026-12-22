@@ -36,7 +36,15 @@ internal sealed class History
 internal sealed record Career(string Fid, string Name, string Directory)
 {
     public DateTimeOffset? LastTime { get; set; }
+    public DateTimeOffset? LatestEvidence { get; set; }
     public string? LastEvent { get; set; }
+    public Dictionary<string, long> SystemAddresses { get; init; } = [];
+    public void ObserveAddress(string name, long address)
+    {
+        // Zero marks a name that cannot uniquely identify a system.
+        SystemAddresses[name] = SystemAddresses.GetValueOrDefault(name, address) == address ? address : 0;
+    }
+
     public string? SystemName { get; set; }
     public string? Location { get; set; }
     public string? NearbyBody { get; set; }
@@ -92,7 +100,7 @@ internal sealed class Vessel
 }
 
 internal sealed record Travel(RecordSource Source, DateTimeOffset? Time, string Kind,
-    string? Origin, string? SystemName, string? Place, long? Ship, string? ShipLabel, decimal? Distance, bool Visit, bool Named);
+    string? Origin, string? SystemName, string? Place, long? Ship, string? ShipLabel, decimal? Distance, bool Visit, bool Named, long? Address = null);
 
 internal sealed record Entry(DateOnly Date, string Html, List<Evidence> Sources, bool CampaignOnly = false);
 

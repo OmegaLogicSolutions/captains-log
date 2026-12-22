@@ -5,7 +5,7 @@ namespace CaptainLog.Chronicle;
 
 internal sealed class Processor(TimeZoneInfo zone, TextWriter diagnostics)
 {
-    private const int Version = 9;
+    private const int Version = 11;
 
     public int NewJournals { get; private set; }
     public string? BackupPath { get; private set; }
@@ -23,6 +23,7 @@ internal sealed class Processor(TimeZoneInfo zone, TextWriter diagnostics)
 
         Directory.CreateDirectory(output);
         using FileStream lease = Acquire(output);
+        Aliases aliases = Aliases.Load(output);
         string path = Path.Combine(output, "history.json");
         History history = rebuild || !File.Exists(path) ? new History { Version = Version } : Load(path);
         int before = history.Processed.Count;
@@ -45,7 +46,7 @@ internal sealed class Processor(TimeZoneInfo zone, TextWriter diagnostics)
             ChroniclePaths.CheckOutputEntry(folder);
             Directory.CreateDirectory(folder);
             string report = Path.Combine(folder, "chronicle.html");
-            string html = Report.Render(career);
+            string html = Report.Render(career, aliases);
             if (!File.Exists(report) || File.ReadAllText(report) != html)
             {
                 ChroniclePaths.CheckOutputEntry(report + ".tmp");
@@ -115,6 +116,11 @@ internal sealed class Processor(TimeZoneInfo zone, TextWriter diagnostics)
                 {
                     existing.CopyTo(copy);
                     copy.Flush(true);
+                }
+                string aliases = Path.Combine(output, "Aliases.json");
+                if (File.Exists(aliases))
+                {
+                    File.Copy(aliases, Path.ChangeExtension(backup, "Aliases.json"));
                 }
                 File.Move(backup + ".tmp", backup);
                 return backup;

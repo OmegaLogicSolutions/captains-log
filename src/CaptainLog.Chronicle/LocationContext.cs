@@ -45,6 +45,10 @@ internal static class LocationContext
 
         string? origin = career.SystemName;
         string? system = data.Text("StarSystem");
+        if (system != null && Fields.NonNegative(data, "SystemAddress") is long address)
+        {
+            career.ObserveAddress(system, address);
+        }
         bool changed = system != null && !system.Equals(origin, StringComparison.OrdinalIgnoreCase);
         bool jump = kind is "FSDJump" or "CarrierJump";
         if (jump || changed || kind == "Location")

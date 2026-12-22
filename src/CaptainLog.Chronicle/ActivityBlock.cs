@@ -5,20 +5,23 @@ namespace CaptainLog.Chronicle;
 
 internal enum ActivityType
 {
-    Construction, Commerce, Carrier, Procurement, Combat, EngineeringWork, Equipment, Milestone, Exploration, Missions, Mining, Gathering, Services
+    Construction, Hauling, Commerce, Carrier, Procurement, Combat, EngineeringWork, Equipment, Milestone, Exploration, Missions, Mining, Gathering, Services
 }
 
 internal sealed class ActivityBlock(ActivityType type, Activity first)
 {
-    public ActivityType Type { get; } = type;
+    public ActivityType Type { get; private set; } = type;
     public Activity First { get; } = first;
     public List<Activity> Items { get; } = [];
     public List<Activity> Supporting { get; } = [];
     public Activity Last { get; private set; } = first;
     public Accomplishments Summary { get; } = new();
 
-    public static List<ActivityBlock> Consolidate(Day day)
+    public static List<ActivityBlock> Consolidate(Day day) => Consolidate(day, out _);
+
+    public static List<ActivityBlock> Consolidate(Day day, out ActivityBlock? materials)
     {
+        materials = null;
         Dictionary<RecordSource, ActivityType> destinations = [];
         foreach (Activity item in day.Activities)
         {
@@ -34,7 +37,7 @@ internal sealed class ActivityBlock(ActivityType type, Activity first)
         foreach (Activity item in day.Activities.Where(a => a.Work?.Kind != WorkKind.Redirected))
         {
             ActivityType type = item.Kind == Purchase
-                ? destinations.GetValueOrDefault(item.Evidence.Source, ActivityType.Procurement)
+                ? destinations.GetValueOrDefault(item.Evidence.Source, item.Site?.Type == "FleetCarrier" ? ActivityType.Carrier : ActivityType.Procurement)
                 : Classify(item);
             if (runs.Count == 0 || !runs[^1].Continues(type, item))
             {
@@ -42,14 +45,42 @@ internal sealed class ActivityBlock(ActivityType type, Activity first)
             }
             runs[^1].Items.Add(item);
         }
-        foreach (ActivityBlock run in runs.Where(r => r.IsSignificant()))
+        // Keep short shipboard scan pickups with the day, outside the chronological runs.
+        List<ActivityBlock> primary = [];
+        for (int i = 0; i < runs.Count; i++)
         {
+            ActivityBlock pickup = runs[i];
+            if (!pickup.IsRoutinePickup() || !(pickup.BordersFreight(runs, i, -1) || pickup.BordersFreight(runs, i, 1)))
+            {
+                primary.Add(pickup);
+                continue;
+            }
+            materials ??= new(ActivityType.Gathering, pickup.First);
+            foreach (Activity item in pickup.Items)
+            {
+                materials.Items.Add(item);
+                materials.Summary.Record(item);
+            }
+        }
+        runs = primary;
+        for (int index = 0; index < runs.Count; index++)
+        {
+            ActivityBlock run = runs[index];
+            if (!run.IsSignificant() || index > 0 && index + 1 < runs.Count &&
+                run.IsIncidental(runs[index - 1], runs[index + 1]))
+            {
+                continue;
+            }
             ActivityBlock? current = blocks.LastOrDefault();
             bool supporting = run.Type == ActivityType.Gathering && current != null && current.CanSupport(run.First);
-            if (current == null || !supporting && !current.Continues(run.Type, run.First))
+            if (current == null || !supporting && !current.Continues(run.Type, run.First, combineHauling: true))
             {
                 current = new(run.Type, run.First);
                 blocks.Add(current);
+            }
+            else if (!supporting && current.Type != run.Type)
+            {
+                current.Type = ActivityType.Hauling;
             }
             foreach (Activity item in run.Items)
             {
@@ -61,10 +92,42 @@ internal sealed class ActivityBlock(ActivityType type, Activity first)
         return blocks;
     }
 
+    private static bool IsHauling(ActivityType type) =>
+        type is ActivityType.Carrier or ActivityType.Construction or ActivityType.Hauling;
+
+    private bool BordersFreight(List<ActivityBlock> runs, int index, int step)
+    {
+        for (int i = index + step; i >= 0 && i < runs.Count; i += step)
+        {
+            ActivityBlock other = runs[i];
+            if (other.First.Evidence.Vessel != First.Evidence.Vessel)
+            {
+                return false;
+            }
+            if (!other.IsRoutineSurvey() && !other.IsRoutinePickup())
+            {
+                return IsHauling(other.Type) || other.Type is ActivityType.Commerce or ActivityType.Procurement;
+            }
+        }
+        return false;
+    }
+
+    private bool IsRoutinePickup() =>
+        Type == ActivityType.Gathering && Items.Count <= 3 && First.Evidence.Vessel != null &&
+        Items.All(a => !a.OnFoot && a.Engagement == null && a.Work is
+        { SignalSource: false, Resources: [{ Category: "Encoded" }] });
+
+    private bool IsRoutineSurvey() => Type == ActivityType.Exploration &&
+        Items.All(i => i.FindingType is Discovery.Surveyed or Discovery.Complete or Discovery.Detailed);
+
+    private bool IsIncidental(ActivityBlock before, ActivityBlock after) =>
+        IsRoutineSurvey() &&
+        before.First.Evidence.Vessel == First.Evidence.Vessel &&
+        before.Continues(after.Type, after.First, combineHauling: true);
+
     private bool IsSignificant()
     {
-        if (Type != ActivityType.Exploration || Items.Any(i => i.FindingType is not
-            (Discovery.Surveyed or Discovery.Complete or Discovery.Detailed)))
+        if (!IsRoutineSurvey())
         {
             return true;
         }
@@ -91,8 +154,8 @@ internal sealed class ActivityBlock(ActivityType type, Activity first)
         };
     }
 
-    private bool Continues(ActivityType next, Activity item) =>
-        Type == next && Type != ActivityType.Milestone &&
+    private bool Continues(ActivityType next, Activity item, bool combineHauling = false) =>
+        (Type == next || combineHauling && IsHauling(Type) && IsHauling(next)) && Type != ActivityType.Milestone &&
         First.Evidence.Vessel == item.Evidence.Vessel && First.ShipLabel == item.ShipLabel &&
         First.Modification?.Session == item.Modification?.Session &&
         (First.Kind != Operation || First.RouteIndex == item.RouteIndex) &&
@@ -112,7 +175,7 @@ internal sealed class ActivityBlock(ActivityType type, Activity first)
         },
         Finding => ActivityType.Exploration,
         Delivery => ActivityType.Construction,
-        MarketSale when item.Site?.Type == "FleetCarrier" => ActivityType.Carrier,
+        MarketSale when item.Site?.Type == "FleetCarrier" || item.Suppliers?.Any(p => p.Site.Type == "FleetCarrier") == true => ActivityType.Carrier,
         MarketSale => ActivityType.Commerce,
         Participation or Bond or Bounty or CapitalBond or PlayerKill => ActivityType.Combat,
         Engineering or Experimental => ActivityType.EngineeringWork,

@@ -1,4 +1,4 @@
-CAPTAIN'S LOG  |  0.6.0-alpha  |  WINDOWS x64
+CAPTAIN'S LOG  |  0.6.1-alpha  |  WINDOWS x64
 Developed by Omega Logic Solutions
 Unofficial Elite Dangerous companion. Not endorsed by Frontier Developments.
 
@@ -33,11 +33,50 @@ A system claim establishes the initial project even without personal deliveries.
 Other depots in that system may only appear under construction statistics.
 Community Goals appear after positive personal contribution or a reward.
 Enrollment can appear retrospectively. Personal values are cumulative within
-each participation period. Scheduled endings use the last career timestamp.
-Completion alone does not prove collective success.
+each participation period. Scheduled endings use the latest career timestamp.
+Active and Concluded reflect journal evidence. A withdrawn goal disappears
+unless you qualify again or already recorded completion or a reward.
+Completion alone does not prove collective success. A currency balance is
+not evidence of a specific reward. Carrier market sales show gross proceeds.
+
+Daily hauling and materials
+Construction and Fleet Carrier Logistics can share a heading when consecutive
+on the same vessel. Carrier transactions do not prove construction deliveries.
+Materials Gathered groups short shipboard encoded pickups around freight operations.
+Dedicated gathering, including planetary raw materials, retains its own detail.
+
+Optional friendly names
+Save Aliases.json as UTF-8 beside history.json in your chosen output folder.
+Use Update Chronicle after adding, changing or removing names. No new journal
+is needed. Remove the file to restore the journal labels. Example
+
+{
+  "Systems": [
+    {
+      "SystemAddress": 13866704446977,
+      "JournalName": "Col 285 Sector PZ-C b27-6",
+      "FriendlyName": "Simstarr System"
+    }
+  ],
+  "Stations": [
+    { "MarketID": 3967595778, "FriendlyName": "Alice Smallcat Beacon" }
+  ]
+}
+
+Either list can be omitted. Use positive numeric IDs. JournalName is an
+exact, case-sensitive fallback when no address is available. Supply at
+least one system key. Use each key once. Friendly names can repeat.
+System references retain the journal name alongside the friendly name.
+Stories use the friendly name alone. Station and construction labels use
+the friendly name alone wherever a market ID is known. Give the finished
+station its own entry if desired. Names never link two projects.
+If validation fails, correct the indicated file and retry. Reports and
+history remain unchanged. Full Rebuild leaves the file in place and copies
+it beside the history backup with the same stem and .Aliases.json suffix.
+For recovery copy that companion as Aliases.json beside restored history.json.
 
 Full Rebuild and recovery
-This alpha needs snapshot version 9. For 0.5.1-alpha or earlier, keep the old
+This alpha needs snapshot version 11. For any older snapshot, including earlier 0.6.1-alpha builds, keep the old
 application and output until you verify that all source journals are available.
 Use Full Rebuild to regenerate all finalized daily entries, or select an
 empty output folder and run Update Chronicle to start a separate history.

@@ -85,7 +85,7 @@ internal static class ActivityReport
             : $"{label} · {count}{money}";
     }
 
-    public static void Summary(StringBuilder html, Accomplishments totals, ActivityContext context, bool projects, bool profile = false, bool construction = false, bool daily = false)
+    public static void Summary(StringBuilder html, Accomplishments totals, ActivityContext context, bool projects, bool profile = false, bool construction = false, bool daily = false, IEnumerable<Activity>? activities = null)
     {
         if (totals.Counts.Count == 0 || daily && totals.Counts.Keys.All(k => k == Purchase))
         {
@@ -94,6 +94,18 @@ internal static class ActivityReport
         html.Append("<ul>");
         foreach ((ActionKind kind, Measure value) in totals.Counts)
         {
+            if (kind == MarketSale && activities != null)
+            {
+                foreach (var group in activities.Where(a => a.Kind == MarketSale).GroupBy(a => a.Site?.Type == "FleetCarrier"))
+                {
+                    string destination = group.Key ? "fleet carriers" : "other markets";
+                    string proceeds = group.Any(a => a.Credits != null)
+                        ? $" · gross proceeds {group.Sum(a => a.Credits):N0} cr" +
+                          (group.Any(a => a.Credits == null) ? " recorded (partial)" : "") : "";
+                    html.Append($"<li>Commodity sales to {destination} · {group.Sum(a => a.Quantity):N0} t{proceeds}</li>");
+                }
+                continue;
+            }
             if (daily && kind == Purchase)
             {
                 continue;
@@ -204,11 +216,11 @@ internal static class ActivityReport
         {
             int deliveries = system.Sum(p => p.Value.Deliveries);
             long tonnes = system.Sum(p => p.Value.Tonnes.Values.Sum());
-            html.Append($"<details><summary>{Encode(system.Key)} — {tonnes:N0} t across {Deliveries(deliveries)}</summary>");
+            html.Append($"<details><summary>{Aliases.SystemLabel(system.Key)} — {tonnes:N0} t across {Deliveries(deliveries)}</summary>");
             foreach ((long id, Materials project) in system.OrderBy(p => p.Value.Destination, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.Key))
             {
                 string name = project.Destination ?? $"Project {id}";
-                html.Append($"<details><summary>{Encode(name)}{Progress(context, id)}</summary>" +
+                html.Append($"<details><summary>{Aliases.Station(id, name)}{Progress(context, id)}</summary>" +
                     $"<p>{project.Tonnes.Values.Sum():N0} t · {Deliveries(project.Deliveries)}<br>{Manifest(project, true)}</p></details>");
             }
             html.Append("</details>");
@@ -220,9 +232,9 @@ internal static class ActivityReport
 
     private static void Project(StringBuilder html, ActivityContext context, long id, Materials materials)
     {
-        string project = Place(materials.SystemName, materials.Destination) ?? $"Project {id}";
+        string project = Aliases.Location(materials.SystemName, materials.Destination ?? $"Project {id}", id);
         string units = materials.Deliveries == 1 ? "delivery" : "deliveries";
-        html.Append($"<p><strong>{Encode(project)}</strong>{Progress(context, id)}<br>" +
+        html.Append($"<p><strong>{project}</strong>{Progress(context, id)}<br>" +
             $"{materials.Deliveries:N0} {units} · {materials.Tonnes.Values.Sum():N0} t<br>{Manifest(materials)}</p>");
     }
 
@@ -326,7 +338,7 @@ internal static class ActivityReport
                 previous.OnFoot != first.OnFoot || previous.SystemName != first.SystemName)
             {
                 string mode = first.OnFoot ? "On foot" : VesselReference(career, first.Evidence.Vessel, first.ShipLabel, first.Named);
-                html.Append($"<h4>{Join(mode, Encode(first.SystemName))}</h4>");
+                html.Append($"<h4>{Join(mode, Aliases.SystemLabel(first.SystemName))}</h4>");
             }
             previous = first;
             string period = Period(block.First, block.Last);
@@ -342,7 +354,7 @@ internal static class ActivityReport
                 results.Add(value.MissingValues == value.Count ? label : $"{label} · {value.Credits:N0} cr");
             }
             string timing = multiple ? $"<strong>UTC · {period}</strong> — " : "";
-            html.Append($"<p>{timing}{Join(Encode(first.Place), string.Join(", ", results))}");
+            html.Append($"<p>{timing}{Join(Aliases.Station(first.Site?.Market, first.Place), string.Join(", ", results))}");
             foreach (var pair in block.Items.Where(a => a.Support != null || a.Opponent != null)
                 .Select(a => (a.Support, a.Opponent)).Distinct())
             {
@@ -354,6 +366,16 @@ internal static class ActivityReport
         html.Append("</details>");
     }
 
+    internal static string DestinationLabel(Activity item, bool narrative)
+    {
+        if (item.Description == Destinations.Anchorage)
+        {
+            return Aliases.Station(item.Site?.Market, item.Description);
+        }
+        return item.SystemName == item.Description
+            ? Aliases.SystemLabel(item.SystemName, narrative: narrative) : Encode(item.Description);
+    }
+
     public static void Details(StringBuilder html, Career career, ActivityBlock block)
     {
         Activity first = block.First;
@@ -362,6 +384,7 @@ internal static class ActivityReport
             ActivityType.Gathering => "Material gathering",
             ActivityType.Services => OperationsReport.Label(first.Work!.Kind),
             ActivityType.Carrier => "Fleet Carrier Logistics",
+            ActivityType.Hauling => "Construction and Fleet Carrier Logistics",
             ActivityType.EngineeringWork => "Engineering",
             ActivityType.Equipment => "Outfitting",
             ActivityType.Milestone => Label(first.Kind),
@@ -385,6 +408,7 @@ internal static class ActivityReport
             case ActivityType.Procurement:
             case ActivityType.Construction:
             case ActivityType.Commerce:
+            case ActivityType.Hauling:
             case ActivityType.Carrier:
                 Freight(html, block, career.Context);
                 OperationsReport.Incidental(html, block);
@@ -396,7 +420,12 @@ internal static class ActivityReport
                 foreach (Activity item in block.Items)
                 {
                     string anchor = item.Kind is Acquisition or Sale or Naming or Destruction or Rebuy or Outfitting or ModuleChange ? $" id=\"{Anchor(item.Evidence.Source)}\"" : "";
-                    html.Append($"<p{anchor}>{Encode(Join(Detail(item.Kind, item.Description, item.Credits), Place(item.SystemName, item.Place)))}</p>");
+                    string description = item.Kind == Destination
+                        ? Join(Label(item.Kind), DestinationLabel(item, false))
+                        : Encode(Detail(item.Kind, item.Description, item.Credits));
+                    string? location = item.SystemName == null && item.Place == null ? null
+                        : Aliases.Location(item.SystemName, item.Place, item.Site?.Market);
+                    html.Append($"<p{anchor}>{Join(description, location)}</p>");
                 }
                 break;
         }
@@ -405,14 +434,18 @@ internal static class ActivityReport
 
     private static void Freight(StringBuilder html, ActivityBlock block, ActivityContext context)
     {
-        Summary(html, block.Summary, context, false, construction: block.Type == ActivityType.Construction, daily: true);
+        Summary(html, block.Summary, context, false, construction: block.Type is ActivityType.Construction or ActivityType.Hauling, daily: true);
         IEnumerable<MarketSite> suppliers = block.Items.Where(a => a.Kind == Purchase).Select(a => a.Site!)
             .Concat(block.Items.SelectMany(a => a.Suppliers ?? []).Select(p => p.Site));
-        string[] locations = suppliers.Select(s => Place(s.SystemName, s.Station) ??
-            (s.Market == null ? null : $"Market {s.Market}")).OfType<string>().Distinct().ToArray();
-        if (locations.Length > 0 && block.Items.Any(a => a.Kind != Purchase))
+        string[] locations = suppliers.Select(s => Aliases.Location(s.SystemName, s.Station, s.Market)).Distinct().ToArray();
+        bool combined = block.Type == ActivityType.Hauling;
+        if (combined)
         {
-            html.Append($"<p>Suppliers · {Encode(string.Join(", ", locations))}</p>");
+            html.Append("<h4>Construction</h4>");
+        }
+        if (!combined && block.Type != ActivityType.Carrier && locations.Length > 0 && block.Items.Any(a => a.Kind != Purchase))
+        {
+            html.Append($"<p>Suppliers · {string.Join(", ", locations)}</p>");
         }
         foreach ((long id, Materials project) in block.Summary.Projects)
         {
@@ -423,16 +456,45 @@ internal static class ActivityReport
         {
             html.Append($"<p>Unidentified projects · {Encode(Commodities(unknown))}</p>");
         }
-        foreach (var market in block.Items.Where(a => a.Kind is Purchase or MarketSale)
-            .GroupBy(a => new { a.Kind, a.Site }))
+        if (combined)
+        {
+            html.Append("<h4>Fleet Carrier Logistics</h4>");
+            if (block.Items.Any(a => a.Kind == MarketSale))
+            {
+                Transactions(html, block, block.Items.Where(a => a.Kind == MarketSale));
+            }
+            else
+            {
+                html.Append("<p>Carrier purchases are included in procurement below.</p>");
+            }
+            if (block.Items.Any(a => a.Kind == Purchase))
+            {
+                html.Append("<h4>Procurement</h4>");
+                Transactions(html, block, block.Items.Where(a => a.Kind == Purchase));
+            }
+            return;
+        }
+        Transactions(html, block, block.Items.Where(a => a.Kind is Purchase or MarketSale));
+    }
+
+    private static void Transactions(StringBuilder html, ActivityBlock block, IEnumerable<Activity> transactions)
+    {
+        foreach (var market in transactions
+            .GroupBy(a => new
+            {
+                a.Kind,
+                a.Site,
+                Sources = block.Type is ActivityType.Carrier or ActivityType.Hauling && a.Suppliers != null
+                    ? string.Join(", ", a.Suppliers.Select(p => p.Site).Distinct().Select(MarketLabel)) : ""
+            }))
         {
             MarketSite site = market.Key.Site!;
-            string place = Place(site.SystemName, site.Station) ?? (site.Market == null ? "an unidentified market" : $"Market {site.Market}");
+            string place = MarketLabel(site);
             if (market.Key.Kind == Purchase)
             {
                 string cost = market.Any(a => a.Credits != null) ? $" for {market.Sum(a => a.Credits):N0} cr" +
                     (market.Any(a => a.Credits == null) ? " recorded (partial)" : "") : "";
-                html.Append($"<p>Purchased {market.Sum(a => a.Quantity):N0} t of commodities{cost} at {Encode(place)}.</p><ul>");
+                html.Append($"<p>Purchased {market.Sum(a => a.Quantity):N0} t of commodities{cost} at {place}.</p><ul>");
                 foreach (var commodity in market.GroupBy(a => a.Commodity))
                 {
                     html.Append($"<li>{Encode(Commodities(commodity))}</li>");
@@ -440,15 +502,19 @@ internal static class ActivityReport
                 html.Append("</ul>");
                 continue;
             }
-            html.Append($"<p>Sold at {Encode(place)} · {Encode(Commodities(market))}</p>");
+            string from = market.Key.Sources.Length == 0 ? "" : $"Purchases at {market.Key.Sources} → ";
+            html.Append($"<p>{from}Sold at {place} · {Encode(Commodities(market))}</p>");
         }
     }
 
+    private static string MarketLabel(MarketSite site) =>
+        (site.Type == "FleetCarrier" ? "fleet carrier " : "") + Aliases.Location(site.SystemName, site.Station, site.Market);
+
     internal static string PurchaseLine(Activity item, string mode)
     {
-        string? location = Place(item.Site?.SystemName, item.Site?.Station);
+        string? location = item.Site == null ? null : Aliases.Location(item.Site.SystemName, item.Site.Station, item.Site.Market, true);
         string cost = item.Credits == null ? "" : $" for {item.Credits:N0} cr";
-        string where = location == null ? "" : $" at {Encode(location)}";
+        string where = location == null ? "" : $" at {location}";
         return $"Purchased {Encode(Commodities([item]))}{cost}{where}{mode}. <small>Procurement · UTC · {Time(item.Evidence.Time)}</small>";
     }
 

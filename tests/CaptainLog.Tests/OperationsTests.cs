@@ -40,7 +40,7 @@ public sealed partial class ChronicleTests
         Mission m = career.Missions[42];
         Assert.Equal(8, m.Acceptance!.Vessel);
         Assert.Equal(9, m.Resolution!.Vessel);
-        Assert.Equal("Beta", m.Destination);
+        Assert.Equal("Beta", m.DestinationLocation?.SystemName);
         Assert.Equal("Return supplies", m.Objective);
         Assert.Equal(1, career.Finalized.Actions.Operations.Counts[Accepted].Count);
         Totals totals = Observed(career);
@@ -196,7 +196,7 @@ public sealed partial class ChronicleTests
         Assert.Contains("Full Rebuild", Assert.Throws<InvalidDataException>(() => Run()).Message);
         Assert.Equal(original, File.ReadAllBytes(State));
         History rebuilt = Run(true);
-        Assert.Equal(9, rebuilt.Version);
+        Assert.Equal(11, rebuilt.Version);
         Assert.Equal(original, File.ReadAllBytes(Directory.GetFiles(Path.Combine(Output, "backups")).Single()));
         Assert.Equal(Completed, rebuilt.Careers.Single().Missions[42].Outcome);
     }

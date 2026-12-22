@@ -70,6 +70,15 @@ internal sealed partial class ActivityInterpreter
 
     private void ReadOperations()
     {
+        if (record.EventName is "USSDrop" or "SupercruiseDestinationDrop")
+        {
+            Context.SignalSource = record.EventName == "USSDrop" ||
+                Data.Text("Type")?.Contains("USS", StringComparison.OrdinalIgnoreCase) == true;
+        }
+        else if (record.EventName is "SupercruiseEntry" or "FSDJump" or "Docked" or "Location" or "Died")
+        {
+            Context.SignalSource = false;
+        }
         ObserveHold();
         if (record.EventName is "CollectCargo" or "Bounty" or "FactionKillBond" or "CapShipBond" or "MarketBuy" or "MaterialCollected")
         {
@@ -146,7 +155,7 @@ internal sealed partial class ActivityInterpreter
         Resource resource = new(flow, category, DisplayName(Data), count);
         if (flow == Flow.Collected)
         {
-            Add(ActionKind.Operation, Primary, quantity: count, work: new(Gather, [resource]));
+            Add(ActionKind.Operation, Primary, quantity: count, work: new(Gather, [resource], SignalSource: Context.SignalSource));
         }
         else
         {

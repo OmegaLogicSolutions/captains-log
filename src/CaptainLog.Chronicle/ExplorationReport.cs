@@ -122,7 +122,7 @@ internal static class ExplorationReport
             {
                 continue;
             }
-            html.Append($"<h4>{Encode(system.Key ?? "System unidentified")}</h4>");
+            html.Append($"<h4>{Aliases.SystemLabel(system.Key ?? "System unidentified")}</h4>");
             if (surveys.Length > 0)
             {
                 html.Append($"<p>{string.Join(" · ", surveys)}</p>");
@@ -279,7 +279,7 @@ internal static class ExplorationReport
         rows.Append($"<li><details><summary>{Label(category)} · {encounters.Length:N0}</summary><ul>");
         foreach (Encounter encounter in encounters)
         {
-            rows.Append($"<li><a href=\"#{Anchor(encounter.Source)}\">{Encode(encounter.SystemName)} — {Encode(encounter.Body)}</a></li>");
+            rows.Append($"<li><a href=\"#{Anchor(encounter.Source)}\">{Aliases.SystemLabel(encounter.SystemName)} — {Encode(encounter.Body)}</a></li>");
         }
         rows.Append("</ul></details></li>");
     }
@@ -296,7 +296,7 @@ internal static class ExplorationReport
             string link = Anchor(record.Evidence.Source);
             string vessel = VesselReference(career, record.Evidence.Vessel, record.Label, record.Named);
             string time = record.Evidence.Time?.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'") ?? "Time unavailable";
-            rows.Append($"<li>{title} · <a href=\"#{link}\">{record.Value:N2} LY · {Encode(record.SystemName)} · {time}</a> {vessel}</li>");
+            rows.Append($"<li>{title} · <a href=\"#{link}\">{record.Value:N2} LY · {Aliases.SystemLabel(record.SystemName)} · {time}</a> {vessel}</li>");
         }
     }
 }

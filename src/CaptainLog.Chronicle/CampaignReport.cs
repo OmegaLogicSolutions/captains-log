@@ -38,14 +38,14 @@ internal static class CampaignReport
         }
         foreach ((long id, CommunityCampaign goal) in career.Goals.Where(pair => pair.Value.Qualified()))
         {
-            profiles.Add(Community(id, goal, career.LastTime));
+            profiles.Add(Community(id, goal, career.LatestEvidence));
         }
         if (profiles.Count == 0)
         {
             return links;
         }
         html.Append("<details><summary>Campaigns</summary>");
-        foreach (var group in profiles.GroupBy(p => p.Status == "In progress").OrderByDescending(g => g.Key))
+        foreach (var group in profiles.GroupBy(p => p.Status is "In progress" or "Active").OrderByDescending(g => g.Key))
         {
             html.Append($"<details><summary>{(group.Key ? "Ongoing" : "Concluded")}</summary>");
             foreach (Profile profile in group)
@@ -71,9 +71,9 @@ internal static class CampaignReport
         string title = string.IsNullOrWhiteSpace(project.Name) ? project.SystemName ?? "System claim" : project.Name;
         ProjectObservations site = project.Market is long id ? career.ConstructionSites.GetValueOrDefault(id) ?? new() : new();
         string status = site.Completed != null ? "Completed" : site.Failed != null ? "Failed" : "In progress";
-        Profile profile = new($"claim-{address}", $"Construction — {Encode(title)}", status, new());
+        Profile profile = new($"claim-{address}", $"Construction — {(project.Market == null && project.Name == null ? Aliases.SystemLabel(title, address) : Aliases.Station(project.Market, title))}", status, new());
         StringBuilder body = profile.Body;
-        body.Append($"<p>Initiated by CMDR {Encode(career.Name)} in {Encode(project.SystemName)}</p>");
+        body.Append($"<p>Initiated by CMDR {Encode(career.Name)} in {Aliases.SystemLabel(project.SystemName, address)}</p>");
         profile.Event("System claimed", project.Claim);
         profile.Event("Completion observed", site.Completed);
         profile.Event("Failure observed", site.Failed);
@@ -117,11 +117,19 @@ internal static class CampaignReport
         StringBuilder body = profile.Body;
         if (goal.Market != null || goal.SystemName != null)
         {
-            body.Append($"<p>{Encode(string.Join(", ", new[] { goal.Market, goal.SystemName }.OfType<string>()))}</p>");
+            body.Append($"<p>{string.Join(", ", new[] { goal.Market == null ? null : Encode(goal.Market), goal.SystemName == null ? null : Aliases.SystemLabel(goal.SystemName) }.OfType<string>())}</p>");
+        }
+        if (horizon != null)
+        {
+            body.Append($"<p>Journal evidence through {horizon.Value.UtcDateTime:yyyy-MM-dd HH:mm} UTC</p>");
         }
         if (goal.Expiry is DateTimeOffset end)
         {
             body.Append($"<p>Scheduled expiry · {end.UtcDateTime:yyyy-MM-dd HH:mm} UTC</p>");
+        }
+        if (goal.Successful is bool successful)
+        {
+            body.Append($"<p>Recorded outcome · {(successful ? "Successful" : "Unsuccessful")}</p>");
         }
         if (goal.Tier != null)
         {
@@ -151,10 +159,16 @@ internal static class CampaignReport
             {
                 body.Append($"<p>Final recorded contribution · {period.Final:N0}</p>");
             }
-            if (period.Band != null)
+            if (period.BestTopRank != null)
+            {
+                body.Append($"<p>Best observed standing · Top {period.BestTopRank:N0}" +
+                    (period.TopRank == null ? "" : $" · latest · Top {period.TopRank:N0}") +
+                    (period.FinalTopRank == null ? "" : $" · final · Top {period.FinalTopRank:N0}") + "</p>");
+            }
+            if (period.Band != null && period.TopRank == null)
             {
                 body.Append($"<p>Percentile band · latest {period.Band}% · best {period.BestBand}%" +
-                    (period.FinalBand == null ? "" : $" · final {period.FinalBand}%") + "</p>");
+                    (period.FinalTopRank != null || period.FinalBand == null ? "" : $" · final {period.FinalBand}%") + "</p>");
             }
             profile.Event("Withdrawn", period.Withdrawn);
         }

@@ -16,7 +16,7 @@ internal static class ActivityNarrative
         Measure sales = counts.GetValueOrDefault(MarketSale);
         Measure deliveries = counts.GetValueOrDefault(Delivery);
         string? location = Place(first.SystemName, first.Place);
-        string where = location == null ? "" : $" at {Encode(location)}";
+        string where = location == null ? "" : $" at {Aliases.Location(first.SystemName, first.Place, first.Site?.Market, true)}";
         switch (block.Type)
         {
             case ActivityType.Missions:
@@ -26,15 +26,15 @@ internal static class ActivityNarrative
                 return OperationsReport.Narrative(block, mode);
             case ActivityType.Exploration:
                 return ExplorationReport.Overview(block, vessel);
+            case ActivityType.Hauling:
+                return $"{subject} delivered {deliveries.Quantity:N0} t of construction materials and conducted fleet carrier logistics{mode}.";
             case ActivityType.Construction when deliveries.Count > 0:
                 string destination = string.Join(", ", block.Items.Where(a => a.Kind == Delivery)
-                    .Select(a => Place(a.SystemName, a.Place)).OfType<string>().Distinct().Select(Encode));
+                    .Select(a => Aliases.Location(a.SystemName, a.Place, a.Project, true)).Distinct());
                 string to = destination.Length == 0 ? "" : $" to {destination}";
                 return $"{subject} delivered {deliveries.Quantity:N0} t of construction materials{to}{mode} in {Count(deliveries.Count, "delivery", "deliveries")}.";
             case ActivityType.Carrier when sales.Count > 0:
-                string carriers = string.Join(", ", block.Items.Where(a => a.Kind == MarketSale)
-                    .Select(a => a.Site?.Station ?? "a fleet carrier").Distinct().Select(Encode));
-                return $"{subject} sold {sales.Quantity:N0} t to {carriers}{mode}{Money(sales)}.";
+                return $"{subject} sold {sales.Quantity:N0} t of commodities during fleet carrier logistics{mode}{Money(sales)}.";
             case ActivityType.Commerce when sales.Count > 0:
                 return $"{subject} sold {sales.Quantity:N0} t of commodities{mode}{Money(sales)}.";
             case ActivityType.Combat:
@@ -71,7 +71,7 @@ internal static class ActivityNarrative
                 {
                     Promotion => $"{subject} earned a promotion in {detail}.",
                     PowerRank => $"{subject} recorded a Powerplay standing with {detail}.",
-                    Destination => $"{subject} recorded a first visit to {detail}{mode}.",
+                    Destination => $"{subject} recorded a first visit to {ActivityReport.DestinationLabel(first, true)}{mode}.",
                     GoalReward => $"{subject} received a community goal reward{Money(counts[first.Kind])}.",
                     Death => $"{subject} died{mode}.",
                     Destruction => vessel.Length == 0 ? "The ship was destroyed." : $"The loss of {vessel} was recorded.",

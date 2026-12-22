@@ -125,6 +125,18 @@ internal sealed partial class ActivityInterpreter(Career career, JournalRecord r
         {
             place = Fields.Display(Data, "StationName") ?? Data.Text("Body") ?? career.Location;
         }
+        if (site == null && observation == null && engagement == null && place != null)
+        {
+            MarketSite dock = Site();
+            if (dock.Station == place && dock.Market != null)
+            {
+                site = dock;
+            }
+        }
+        if (system != null && Id("SystemAddress") is long address)
+        {
+            career.ObserveAddress(system, address);
+        }
         int routeIndex = day.Route.Count + (kind == Destination && record.EventName is "FSDJump" or "CarrierJump" ? 1 : 0);
         day.Activities.Add(new(new(record.Source, record.Timestamp, ship), routeIndex, kind, label,
             system, place,

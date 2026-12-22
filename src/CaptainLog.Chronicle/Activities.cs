@@ -145,6 +145,7 @@ internal sealed class ActivityContext
     public Dictionary<long, MarketSite> Markets { get; init; } = [];
     public RecordSource? EngineeringSession { get; set; }
     public Dictionary<long, Dictionary<string, Modification>> Modules { get; init; } = [];
+    public bool SignalSource { get; set; }
     public Engagement? ConflictZone { get; set; }
     public bool Participated { get; set; }
     public MarketSite? Dock { get; set; }

@@ -44,9 +44,11 @@ internal sealed class ResourceTotals
     }
 }
 
+internal sealed record MissionDestination(string? SystemName, string? Station, string? Settlement, long? Address, long? Market);
+
 internal sealed record Work(WorkKind Kind, Resource[]? Resources = null, long? MissionId = null,
-    string? Category = null, string? Faction = null, string? Destination = null, string[]? Minerals = null,
-    Evidence? PriorAcceptance = null, string? OriginalObjective = null, bool AfterResolution = false);
+    string? Category = null, string? Faction = null, MissionDestination? DestinationLocation = null, string[]? Minerals = null,
+    Evidence? PriorAcceptance = null, string? OriginalObjective = null, bool AfterResolution = false, bool SignalSource = false);
 
 internal sealed class Mission
 {
@@ -56,7 +58,7 @@ internal sealed class Mission
     public string? TargetFaction { get; set; }
     public string? Objective { get; set; }
     public string? Faction { get; set; }
-    public string? Destination { get; set; }
+    public MissionDestination? DestinationLocation { get; set; }
     public bool ListedActive { get; set; }
     public Evidence? Acceptance { get; set; }
     public Evidence? Resolution { get; set; }

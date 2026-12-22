@@ -51,6 +51,10 @@ internal sealed class Interpreter(History history, TimeZoneInfo zone, TextWriter
                 career.Execution = history.Execution;
             }
             career.LastTime = time;
+            if (career.LatestEvidence == null || time > career.LatestEvidence)
+            {
+                career.LatestEvidence = time;
+            }
         }
 
         career.LastEvent = record.EventName;

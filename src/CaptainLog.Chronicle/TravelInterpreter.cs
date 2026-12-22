@@ -40,7 +40,8 @@ internal static class TravelInterpreter
         }
         career.Working ??= new Day(date, []);
         Travel travel = new(record.Source, record.Timestamp, kind, origin, career.SystemName,
-            career.Location, ship, ship is long id ? career.Fleet[id].Label : null, distance, visit, ship is long key && career.Fleet[key].Name != null);
+            career.Location, ship, ship is long id ? career.Fleet[id].Label : null, distance, visit, ship is long key && career.Fleet[key].Name != null,
+            Fields.NonNegative(data, "SystemAddress"));
         career.Working.Route.Add(travel);
         double[]? coordinates = null;
         if (kind is "Location" or "CarrierJump" or "FSDJump" &&

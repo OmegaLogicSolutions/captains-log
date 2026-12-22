@@ -27,13 +27,27 @@ internal sealed class GoalPeriod
     public DateTimeOffset? LastObservation { get; set; }
     public long? Latest { get; set; }
     public long? Final { get; set; }
+    public long? TopRank { get; set; }
+    public long? FinalTopRank { get; set; }
+    public bool CompletionObserved { get; set; }
+    public long? BestTopRank { get; set; }
     public long? Band { get; set; }
     public long? BestBand { get; set; }
     public long? FinalBand { get; set; }
     public HashSet<int> Changes { get; init; } = [];
 
-    public void Observe(CampaignDate date, long? contribution, long? band, bool complete)
+    public void Observe(CampaignDate date, long? contribution, long? band, bool complete, long? topRank)
     {
+        TopRank = topRank;
+        if (complete)
+        {
+            CompletionObserved = true;
+            FinalTopRank ??= topRank;
+        }
+        if (topRank is long size)
+        {
+            BestTopRank = Math.Min(BestTopRank ?? size, size);
+        }
         if (contribution is long amount)
         {
             if (amount > 0)
@@ -70,12 +84,14 @@ internal sealed class CommunityCampaign
     public string? SystemName { get; set; }
     public string? Market { get; set; }
     public string? Tier { get; set; }
+    public bool? Successful { get; set; }
     public DateTimeOffset? Expiry { get; set; }
     public CampaignDate? Completed { get; set; }
     public List<GoalPeriod> Periods { get; init; } = [new()];
     public List<GoalRewardRecord> Rewards { get; init; } = [];
 
-    public bool Qualified() => Rewards.Count > 0 || Periods.Any(p => p.FirstPositive != null);
+    public bool Qualified() => Rewards.Count > 0 || Periods.Any(p => p.CompletionObserved && p.FirstPositive != null) ||
+        (Periods[^1].Withdrawn == null && Periods[^1].FirstPositive != null);
 
     public void Join(CampaignDate date)
     {
@@ -88,18 +104,6 @@ internal sealed class CommunityCampaign
 
     public string Status(DateTimeOffset? horizon)
     {
-        if (Periods[^1].Withdrawn != null)
-        {
-            return "Withdrawn";
-        }
-        if (Completed != null)
-        {
-            return "Completed";
-        }
-        if (Rewards.Count > 0)
-        {
-            return "Ended · reward collected";
-        }
-        return Expiry <= horizon ? "Ended by schedule · outcome unavailable" : "In progress";
+        return Completed != null || Rewards.Count > 0 || Expiry <= horizon ? "Concluded" : "Active";
     }
 }

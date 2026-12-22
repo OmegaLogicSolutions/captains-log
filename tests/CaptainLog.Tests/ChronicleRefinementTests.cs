@@ -105,7 +105,7 @@ public sealed partial class ChronicleTests
     {
         Write(1, 1, 1, Parent, Supplier, Buy, Shutdown);
         Career c = Run().Careers.Single();
-        string entry = Report.Complete(c, c.Working!, c.Working!.Summarize()).Html;
+        string entry = new Aliases().Resolve(Report.Complete(c, c.Working!, c.Working!.Summarize()).Html, c);
         Assert.Contains("Purchased 8 t of Steel for 300 cr at Hub in Beta", entry);
         Assert.Single(Regex.Matches(entry, "300 cr"));
     }
@@ -113,6 +113,8 @@ public sealed partial class ChronicleTests
     [Theory]
     [InlineData(7)]
     [InlineData(8)]
+    [InlineData(9)]
+    [InlineData(10)]
     public void OlderVersionsCannotMixFinalizedPresentations(int version)
     {
         Write(1, 1, 1, Parent, Contract, Shutdown);
@@ -125,6 +127,6 @@ public sealed partial class ChronicleTests
         Assert.Equal(old, File.ReadAllBytes(State));
         UpdateResult result = ChronicleWorkspace.Update(settings, true, true, TextWriter.Null);
         Assert.Equal(old, File.ReadAllBytes(result.Backup!));
-        Assert.Equal(9, Run().Version);
+        Assert.Equal(11, Run().Version);
     }
 }
