@@ -84,6 +84,15 @@ internal sealed partial class ActivityInterpreter
                 diagnostics.WriteLine($"{record.Source}: unavailable delivery quantity.");
                 continue;
             }
+            if (market is long id)
+            {
+                ProjectObservations project = Observations(id);
+                project.DeliveryDays.Add(career.Entries.Count);
+                if (Pilot is long ship)
+                {
+                    project.Vessels.Add(ship);
+                }
+            }
             string? key = CommodityKey(row.Text("Name"));
             Add(Delivery, Pilot, Fields.Display(row, "Name"), quantity, project: market,
                 commodity: key ?? "?", suppliers: Suppliers(key));

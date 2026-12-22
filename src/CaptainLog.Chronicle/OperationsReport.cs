@@ -101,7 +101,7 @@ internal static class OperationsReport
                     }
                     html.Append("</ul>");
                 }
-                Breakdown(html, totals.Resources, Flow.MissionReward, Flow.CargoReward);
+                Breakdown(html, totals.Resources, true, Flow.MissionReward, Flow.CargoReward);
             }
             html.Append("</details>");
         }
@@ -113,7 +113,7 @@ internal static class OperationsReport
             {
                 html.Append("<p>Linked sales are included in market sales. Amounts are gross proceeds.</p>");
             }
-            Breakdown(html, totals.Resources, Flow.Refined, Flow.MinedSale);
+            Breakdown(html, totals.Resources, true, Flow.Refined, Flow.MinedSale);
             if (totals.Locations.Count > 0)
             {
                 html.Append("<details><summary>Recorded locations</summary><ul>");
@@ -135,14 +135,14 @@ internal static class OperationsReport
         {
             html.Append("<details><summary>Materials</summary>");
             Measures([Gather, Trade]);
-            Breakdown(html, totals.Resources, materials);
+            Breakdown(html, totals.Resources, true, materials);
             html.Append("</details>");
         }
         if (Services.Any(k => k != Trade && totals.Counts.ContainsKey(k)) || totals.Resources.Items.Any(r => r.Flow == Flow.Merits))
         {
             html.Append("<details><summary>Services and other activities</summary>");
             Measures(Services.Where(k => k != Trade));
-            Breakdown(html, totals.Resources, Flow.Merits);
+            Breakdown(html, totals.Resources, true, Flow.Merits);
             html.Append("</details>");
         }
     }
@@ -178,12 +178,12 @@ internal static class OperationsReport
         if (resources.Items.Count != 0)
         {
             html.Append("<details><summary>Supporting transactions</summary>");
-            Breakdown(html, resources, Flow.Engineering, Flow.Discarded, Flow.Purchased, Flow.Merits);
+            Breakdown(html, resources, false, Flow.Engineering, Flow.Discarded, Flow.Purchased, Flow.Merits);
             html.Append("</details>");
         }
     }
 
-    private static void Breakdown(StringBuilder html, ResourceTotals resources, params Flow[] flows)
+    private static void Breakdown(StringBuilder html, ResourceTotals resources, bool collapsible, params Flow[] flows)
     {
         foreach (Flow flow in flows)
         {
@@ -191,12 +191,13 @@ internal static class OperationsReport
             {
                 string units = flow is Flow.Refined or Flow.MinedSale or Flow.CargoReward ? " t" : "";
                 string category = flow is Flow.Refined or Flow.MinedSale or Flow.CargoReward or Flow.Merits ? "" : $" · {Encode(group.Key)}";
-                html.Append($"<details><summary>{FlowName(flow)}{category} · {group.Sum(r => r.Quantity):N0}{units}</summary><ul>");
+                string title = $"{FlowName(flow)}{category} · {group.Sum(r => r.Quantity):N0}{units}";
+                html.Append(collapsible ? $"<details><summary>{title}</summary><ul>" : $"<h4>{title}</h4><ul>");
                 foreach (Resource row in group.OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase))
                 {
                     html.Append($"<li>{Encode(row.Name)} · {row.Quantity:N0}{units}</li>");
                 }
-                html.Append("</ul></details>");
+                html.Append(collapsible ? "</ul></details>" : "</ul>");
             }
         }
     }
@@ -313,7 +314,7 @@ internal static class OperationsReport
         }
         AnchorKind(html, totals, Gather);
         AnchorKind(html, totals, MinedSale);
-        Breakdown(html, totals.Resources, Flow.Collected, Flow.MinedSale);
+        Breakdown(html, totals.Resources, false, Flow.Collected, Flow.MinedSale);
     }
 
     public static void Details(StringBuilder html, ActivityBlock block)
@@ -352,7 +353,7 @@ internal static class OperationsReport
             {
                 html.Append($"<p>{Encode(group.Key)} · {group.Count():N0}</p>");
             }
-            Breakdown(html, totals.Resources, Flow.Refined);
+            Breakdown(html, totals.Resources, false, Flow.Refined);
             Incidental(html, block);
             return;
         }
@@ -372,7 +373,7 @@ internal static class OperationsReport
             string? location = Place(group.Key.SystemName, group.Key.Place);
             html.Append($"<p>{Encode(group.Key.Description)}{units}{(location == null ? "" : " · " + Encode(location))}</p>");
         }
-        Breakdown(html, totals.Resources, Flow.TradePaid, Flow.TradeReceived, Flow.Synthesis, Flow.Contribution, Flow.Broker);
+        Breakdown(html, totals.Resources, false, Flow.TradePaid, Flow.TradeReceived, Flow.Synthesis, Flow.Contribution, Flow.Broker);
     }
 
     private static void MissionRow(StringBuilder html, Activity item)

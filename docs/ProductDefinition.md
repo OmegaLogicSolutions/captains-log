@@ -274,7 +274,7 @@ Do not fabricate campaign attribution, boundaries, participation, or outcomes.
 
 Campaign reconstruction must remain distinguishable from directly observed game-reported information.
 
-Detailed campaign identification and reporting requirements will be established separately.
+[Assignment 012](Assignment012.md) defines explicit Commander-initiated colonisation and Community Goal recognition. Additional types await separate approval.
 
 The basic chronicle should retain sufficient relevant historical information to support reasonably anticipated campaign reconstruction. This does not authorize unrestricted retention of raw journal data.
 

@@ -110,12 +110,14 @@ public sealed partial class ChronicleTests
         Assert.Single(Regex.Matches(entry, "300 cr"));
     }
 
-    [Fact]
-    public void VersionSevenCannotMixFinalizedPresentations()
+    [Theory]
+    [InlineData(7)]
+    [InlineData(8)]
+    public void OlderVersionsCannotMixFinalizedPresentations(int version)
     {
         Write(1, 1, 1, Parent, Contract, Shutdown);
         Directory.CreateDirectory(Output);
-        File.WriteAllText(State, """{"Version":7}""");
+        File.WriteAllText(State, $$"""{"Version":{{version}}}""");
         byte[] old = File.ReadAllBytes(State);
         DesktopSettings settings = new(Source, Output);
         Assert.Contains("Full Rebuild", Assert.Throws<InvalidDataException>(() =>
@@ -123,6 +125,6 @@ public sealed partial class ChronicleTests
         Assert.Equal(old, File.ReadAllBytes(State));
         UpdateResult result = ChronicleWorkspace.Update(settings, true, true, TextWriter.Null);
         Assert.Equal(old, File.ReadAllBytes(result.Backup!));
-        Assert.Equal(8, Run().Version);
+        Assert.Equal(9, Run().Version);
     }
 }

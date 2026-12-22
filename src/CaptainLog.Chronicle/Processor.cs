@@ -5,7 +5,7 @@ namespace CaptainLog.Chronicle;
 
 internal sealed class Processor(TimeZoneInfo zone, TextWriter diagnostics)
 {
-    private const int Version = 8;
+    private const int Version = 9;
 
     public int NewJournals { get; private set; }
     public string? BackupPath { get; private set; }

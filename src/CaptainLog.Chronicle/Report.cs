@@ -117,14 +117,22 @@ internal static class Report
             html.Append("</details>");
         }
         html.Append("""
-            </details><details open><summary>Historical chronicle</summary>
+            </details>
+            """);
+        Dictionary<int, StringBuilder> campaigns = CampaignReport.Render(html, career, totals.Actions, entries);
+        html.Append("""
+            <details open><summary>Historical chronicle</summary>
             <button id="sort">Show oldest first</button><main>
             """);
         HashSet<CaptainLog.Journals.RecordSource> legacyTargets = totals.ShipActions.Values.SelectMany(a => a.Service)
             .Where(s => s.Kind is ActionKind.Outfitting or ActionKind.ModuleChange or ActionKind.Engineering or ActionKind.Experimental or ActionKind.Rebuy)
             .Select(s => s.Source).ToHashSet();
-        foreach (Entry entry in entries.OrderByDescending(e => e.Date))
+        foreach (var (entry, index) in entries.Select((item, position) => (item, position)).OrderByDescending(pair => pair.item.Date))
         {
+            if (entry.CampaignOnly && !campaigns.ContainsKey(index))
+            {
+                continue;
+            }
             // Version 6 days written before the desktop release have no per-event service anchors.
             if (!entry.Html.StartsWith("<!--service-->", StringComparison.Ordinal))
             {
@@ -137,7 +145,9 @@ internal static class Report
             }
             else
             {
-                html.Append(entry.Html);
+                html.Append(campaigns.TryGetValue(index, out StringBuilder? links)
+                    ? entry.Html.Replace("<!--campaigns-->", $"<div id=\"day-{index}\">{links}</div>", StringComparison.Ordinal)
+                    : entry.Html);
             }
         }
         html.Append($"</main></details><footer><img width=\"40\" src=\"{Branding.DataUri(Branding.Developer)}\" alt=\"\">" +
@@ -188,7 +198,11 @@ internal static class Report
 
     public static Entry Complete(Career career, Day day, Totals daily)
     {
-        StringBuilder html = new($"<!--service--><article><h2>{day.Date:yyyy-MM-dd}</h2>");
+        StringBuilder html = new($"<!--service--><article><h2>{day.Date:yyyy-MM-dd}</h2><!--campaigns-->");
+        if (day.Route.Count == 0 && day.Activities.Count == 0 && day.MissionNotes.Count == 0 && day.Support.Items.Count == 0)
+        {
+            return new Entry(day.Date, html.Append("<small><a href=\"#top\">Back to top</a></small></article>").ToString(), [], true);
+        }
         IEnumerable<string> ships = day.Route.Select(t => (Id: t.Ship, t.ShipLabel))
             .Concat(day.Activities.Select(a => (Id: a.Evidence.Vessel, a.ShipLabel)))
             .Where(s => s.Id is long id && career.Fleet.GetValueOrDefault(id)?.Auxiliary == false)

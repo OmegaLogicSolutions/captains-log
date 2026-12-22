@@ -34,7 +34,7 @@ internal static class ActivityNarrative
             case ActivityType.Carrier when sales.Count > 0:
                 string carriers = string.Join(", ", block.Items.Where(a => a.Kind == MarketSale)
                     .Select(a => a.Site?.Station ?? "a fleet carrier").Distinct().Select(Encode));
-                return $"{subject} made {Count(sales.Count, "delivery", "deliveries")} to {carriers}{mode}, selling {sales.Quantity:N0} t{Money(sales)}.";
+                return $"{subject} sold {sales.Quantity:N0} t to {carriers}{mode}{Money(sales)}.";
             case ActivityType.Commerce when sales.Count > 0:
                 return $"{subject} sold {sales.Quantity:N0} t of commodities{mode}{Money(sales)}.";
             case ActivityType.Combat:

@@ -18,7 +18,7 @@ Historical reporting distinguishes individual milestones, routine activities, ac
 
 ## M2 — Campaigns and Operations
 
-Extend the chronicle to explain related activity across sessions or days. Candidate areas include military campaigns, construction, colonisation, community goals, exploration expeditions, Powerplay, and sustained commerce. Explain participants, factions, locations, vessels, contributions, duration, accomplishments, and outcomes where evidence supports them. Distinguish reconstruction from direct game observations. M1 should retain relevant approved historical information, and original journals can be reprocessed when campaign rules are introduced or change. Detailed identification and reporting requirements await assignment.
+Extend the chronicle to explain related activity across sessions or days. Candidate areas include military campaigns, construction, colonisation, community goals, exploration expeditions, Powerplay, and sustained commerce. Explain participants, factions, locations, vessels, contributions, duration, accomplishments, and outcomes where evidence supports them. Distinguish reconstruction from direct game observations. M1 should retain relevant approved historical information, and original journals can be reprocessed when campaign rules are introduced or change. [Assignment 012](Assignment012.md) covers initial colonisation claims and explicit Community Goals. Pattern-based recognition, including third-party projects, wars, BGS support and expeditions, awaits Assignment 013.
 
 ## Deferred enhancements
 

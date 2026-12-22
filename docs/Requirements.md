@@ -30,3 +30,9 @@ These decisions supersede earlier M1 assumptions.
 Keep individual identity independent of mutable names and localized models. Separate profile observations, occupancy, deployed vehicles, parent ships, planetary proximity and surface context. Auxiliary vehicles show their role without FSD statistics. Preserve uncertainty when control is unknown.
 
 Capture origins before confirmed travel. The collapsed itinerary lists only interstellar passages in physical order, showing dated UTC times to seconds, known endpoints and either recorded distance or carrier passage. Display distances to two decimals without rounding stored values. Keep diagnostic references and internal identifiers out of ordinary presentation.
+
+## M2 — Explicit Campaigns
+
+[Assignment 012](Assignment012.md) adds independent, concurrent Campaigns scoped to a single career. Require an explicit initial system claim for construction. Keep collective progress separate from personal deliveries. A Community Goal requires positive cumulative personal contribution or reward evidence. Preserve enrollment and separate withdrawals and re-enrollments by CGID. Never sum snapshots, infer units, use inactivity as abandonment or equate completion with collective success.
+
+Show nonempty ongoing and concluded groups above the daily chronicle with links in both directions, including earlier enrollment after qualification. Keep daily resource categories directly readable, group procurement quantities and recorded expenditure by supplier without transaction counts and order system findings consistently. Preserve all underlying measures and require explicit reconstruction of older histories.

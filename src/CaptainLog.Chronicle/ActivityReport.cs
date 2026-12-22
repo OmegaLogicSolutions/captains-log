@@ -80,10 +80,8 @@ internal static class ActivityReport
                 return $"{count} {description}{money}";
             }
         }
-        string units = kind == Delivery ? (value.Count == 1 ? "delivery" : "deliveries")
-            : (value.Count == 1 ? "transaction" : "transactions");
-        return kind == Delivery || !compact && kind is Purchase or MarketSale
-            ? $"{label} · {count}{money} · {value.Count:N0} {units}"
+        return kind == Delivery
+            ? $"{label} · {count}{money} · {Deliveries(value.Count)}"
             : $"{label} · {count}{money}";
     }
 
@@ -218,7 +216,7 @@ internal static class ActivityReport
         html.Append("</details>");
     }
 
-    private static string Deliveries(int count) => $"{count:N0} {(count == 1 ? "delivery" : "deliveries")}";
+    internal static string Deliveries(int count) => $"{count:N0} {(count == 1 ? "delivery" : "deliveries")}";
 
     private static void Project(StringBuilder html, ActivityContext context, long id, Materials materials)
     {
@@ -232,7 +230,7 @@ internal static class ActivityReport
         project is long id && context.Progress.TryGetValue(id, out decimal progress)
             ? $" · last observed project progress {progress:0%}" : "";
 
-    private static string Manifest(Materials materials, bool alphabetical = false)
+    internal static string Manifest(Materials materials, bool alphabetical = false)
     {
         IEnumerable<string> keys = materials.Tonnes.Keys;
         if (alphabetical)
@@ -407,7 +405,7 @@ internal static class ActivityReport
 
     private static void Freight(StringBuilder html, ActivityBlock block, ActivityContext context)
     {
-        Summary(html, block.Summary, context, false, construction: block.Type == ActivityType.Construction);
+        Summary(html, block.Summary, context, false, construction: block.Type == ActivityType.Construction, daily: true);
         IEnumerable<MarketSite> suppliers = block.Items.Where(a => a.Kind == Purchase).Select(a => a.Site!)
             .Concat(block.Items.SelectMany(a => a.Suppliers ?? []).Select(p => p.Site));
         string[] locations = suppliers.Select(s => Place(s.SystemName, s.Station) ??
@@ -430,10 +428,19 @@ internal static class ActivityReport
         {
             MarketSite site = market.Key.Site!;
             string place = Place(site.SystemName, site.Station) ?? (site.Market == null ? "an unidentified market" : $"Market {site.Market}");
-            string label = market.Key.Kind == Purchase ? "Purchased" : "Sold";
-            string trips = block.Type == ActivityType.Carrier && market.Key.Kind == MarketSale
-                ? $" · {market.Count():N0} {(market.Count() == 1 ? "delivery" : "deliveries")}" : "";
-            html.Append($"<p>{label} at {Encode(place)} · {Encode(Commodities(market))}{trips}</p>");
+            if (market.Key.Kind == Purchase)
+            {
+                string cost = market.Any(a => a.Credits != null) ? $" for {market.Sum(a => a.Credits):N0} cr" +
+                    (market.Any(a => a.Credits == null) ? " recorded (partial)" : "") : "";
+                html.Append($"<p>Purchased {market.Sum(a => a.Quantity):N0} t of commodities{cost} at {Encode(place)}.</p><ul>");
+                foreach (var commodity in market.GroupBy(a => a.Commodity))
+                {
+                    html.Append($"<li>{Encode(Commodities(commodity))}</li>");
+                }
+                html.Append("</ul>");
+                continue;
+            }
+            html.Append($"<p>Sold at {Encode(place)} · {Encode(Commodities(market))}</p>");
         }
     }
 

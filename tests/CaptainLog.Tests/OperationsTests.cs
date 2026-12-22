@@ -196,7 +196,7 @@ public sealed partial class ChronicleTests
         Assert.Contains("Full Rebuild", Assert.Throws<InvalidDataException>(() => Run()).Message);
         Assert.Equal(original, File.ReadAllBytes(State));
         History rebuilt = Run(true);
-        Assert.Equal(8, rebuilt.Version);
+        Assert.Equal(9, rebuilt.Version);
         Assert.Equal(original, File.ReadAllBytes(Directory.GetFiles(Path.Combine(Output, "backups")).Single()));
         Assert.Equal(Completed, rebuilt.Careers.Single().Missions[42].Outcome);
     }

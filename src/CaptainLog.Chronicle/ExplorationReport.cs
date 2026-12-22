@@ -114,7 +114,9 @@ internal static class ExplorationReport
         foreach (var system in block.Items.GroupBy(a => a.SystemName, StringComparer.OrdinalIgnoreCase))
         {
             string[] surveys = system.Where(a => a.FindingType is Discovery.Complete or Discovery.Detailed or Discovery.Discovered)
-                .GroupBy(a => a.FindingType).Select(g => g.Key == Discovery.Complete
+                .GroupBy(a => a.FindingType)
+                .OrderBy(g => g.Key switch { Discovery.Complete => 0, Discovery.Detailed => 1, _ => 2 })
+                .Select(g => g.Key == Discovery.Complete
                     ? "Fully surveyed" : $"{Label(g.Key)} · {g.Count():N0}").ToArray();
             if (system.All(a => a.FindingType == Discovery.Surveyed))
             {
@@ -129,7 +131,7 @@ internal static class ExplorationReport
             {
                 html.Append("<p>Previously uncharted system</p>");
             }
-            foreach (Activity award in system.Where(a => Coverage.Contains(a.FindingType!.Value)))
+            foreach (Activity award in system.Where(a => Coverage.Contains(a.FindingType!.Value)).OrderBy(a => Array.IndexOf(Coverage, a.FindingType!.Value)))
             {
                 html.Append($"<p>{CoverageDescription(award.FindingType!.Value)}</p>");
             }

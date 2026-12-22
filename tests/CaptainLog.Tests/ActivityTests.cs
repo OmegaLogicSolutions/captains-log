@@ -194,7 +194,7 @@ public sealed partial class ChronicleTests
     {
         Write(1, 1, 1, Parent, Location, Buy, Jump, Station, Contribution, Depot, Shutdown);
         string html = Report.Render(Run().Careers.Single());
-        Assert.Contains("Purchased at Alpha · 8 t of Steel", html);
+        Assert.Contains("Purchased 8 t of commodities for 300 cr at Alpha.", html);
         Assert.Contains("expenditure · 8 t · 300 cr", html);
         Assert.Contains("delivered 5 t of construction materials to Port &lt;East&gt; in Beta", html);
         Assert.Contains("last observed project progress 72%", html);

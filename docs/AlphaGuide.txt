@@ -1,4 +1,4 @@
-CAPTAIN'S LOG  |  0.5.1-alpha  |  WINDOWS x64
+CAPTAIN'S LOG  |  0.6.0-alpha  |  WINDOWS x64
 Developed by Omega Logic Solutions
 Unofficial Elite Dangerous companion. Not endorsed by Frontier Developments.
 
@@ -26,8 +26,18 @@ resets. Expand sections and follow the links to dates, vessels and discoveries.
 Open Output Folder shows all generated files. Each report is a standalone HTML
 file under careers\<career>. An update can recreate a missing report.
 
+Campaigns
+Expand Campaigns above the daily chronicle, then Ongoing or Concluded.
+Follow a date to the daily entry or a Campaign link to return to the profile.
+A system claim establishes the initial project even without personal deliveries.
+Other depots in that system may only appear under construction statistics.
+Community Goals appear after positive personal contribution or a reward.
+Enrollment can appear retrospectively. Personal values are cumulative within
+each participation period. Scheduled endings use the last career timestamp.
+Completion alone does not prove collective success.
+
 Full Rebuild and recovery
-This alpha needs snapshot version 8. For 0.5.0-alpha or earlier, keep the old
+This alpha needs snapshot version 9. For 0.5.1-alpha or earlier, keep the old
 application and output until you verify that all source journals are available.
 Use Full Rebuild to regenerate all finalized daily entries, or select an
 empty output folder and run Update Chronicle to start a separate history.
@@ -58,7 +68,7 @@ events. Active lists cannot establish outcomes. Refining counts production.
 Only sales with traceable provenance are marked as mining sales. They are
 already part of commerce. Gathering, rewards, trades and spending are separate.
 These records cannot establish current inventory or official totals.
-Campaign recognition remains future work.
+Pattern-based Campaign recognition remains future work.
 
 If there is a problem, check folder paths, permissions and free space. Send the
 developer the app version, Windows version, steps and sanitized error text.

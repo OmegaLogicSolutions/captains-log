@@ -41,6 +41,9 @@ internal sealed record Career(string Fid, string Name, string Directory)
     public string? Location { get; set; }
     public string? NearbyBody { get; set; }
     public bool OnSurface { get; set; }
+    public Dictionary<long, ConstructionCampaign> Claims { get; init; } = [];
+    public Dictionary<long, ProjectObservations> ConstructionSites { get; init; } = [];
+    public Dictionary<long, CommunityCampaign> Goals { get; init; } = [];
     public ExplorationLog Exploration { get; init; } = new();
     public Dictionary<long, Mission> Missions { get; init; } = [];
     public RefineryHold Refinery { get; init; } = new();
@@ -91,7 +94,7 @@ internal sealed class Vessel
 internal sealed record Travel(RecordSource Source, DateTimeOffset? Time, string Kind,
     string? Origin, string? SystemName, string? Place, long? Ship, string? ShipLabel, decimal? Distance, bool Visit, bool Named);
 
-internal sealed record Entry(DateOnly Date, string Html, List<Evidence> Sources);
+internal sealed record Entry(DateOnly Date, string Html, List<Evidence> Sources, bool CampaignOnly = false);
 
 internal sealed record MissionNote(string Activity, string Title, Evidence? Acceptance);
 

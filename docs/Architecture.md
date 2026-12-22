@@ -24,7 +24,7 @@ The new console consumes the same public M0 library as diagnostics. Processor ch
 
 ### Persistence and recovery
 
-Assignment 007A requires an explicit rebuild of version 1. One local history.json (version 8 as of Assignment 011A) holds the filename ledger, multipart cursor and isolated career records. Each contains breadcrumbs, fleet, finalized totals and entries, and the open day. This avoids coordinating separate commits when one file spans careers. Costs include loading the full derived history and rewriting it on changes. No raw archive or database is needed.
+Assignment 007A requires an explicit rebuild of version 1. One local history.json (version 9 as of Assignment 012) holds the filename ledger, multipart cursor and isolated career records. Each contains breadcrumbs, fleet, finalized totals and entries, and the open day. This avoids coordinating separate commits when one file spans careers. Costs include loading the full derived history and rewriting it on changes. No raw archive or database is needed.
 
 A run stages reports, flushes the replacement snapshot and renames it in the same directory before publishing HTML. Use a private local filesystem supporting atomic replacement. An interruption before commit leaves the old ledger authoritative. After commit, rerunning repairs missing or stale reports without replay. Generated reports for careers absent after a rebuild move to chronicle.html.previous. Temporary files may remain after interruption. Keep backups before rebuilding. Empty rebuilds with no eligible sources fail. Edited sources with the same filename are ignored. Earlier newly discovered files require a full rebuild to preserve ordering.
 
@@ -91,3 +91,9 @@ Version 7 adds a mission index per career, a short-lived same-ship refinery bala
 ## Assignment 011A
 
 Version 8 keeps original mission objectives and working-day supporting references. The renderer now selects significant survey runs separately from aggregation. Stored day HTML cannot be regenerated consistently from version 7 totals. Use the protected Full Rebuild workflow for all prior versions. See [refinement and validation](Assignment011A.md).
+
+## Assignment 012
+
+Snapshot 9 adds claim and goal dictionaries inside each Career. ActivityInterpreter reads journal evidence, GoalPeriod folds snapshots, and CampaignReport projects the result alongside existing accomplishment totals. Construction site references are keyed by market so the claim can resolve after earlier deliveries. Only the existing freight and reward paths write activity measures.
+
+An append-only entry position identifies a gameplay day even if two dates repeat. The open day uses the next position. Report.Complete stores an insertion marker, and Report.Render fills it from qualifying profiles before chronological display sorting. This supports late qualification without rewriting frozen narratives or retaining raw events. A day with only pending evidence stays hidden until linked. Reordering persisted entries would invalidate the index and requires reconstruction. Versions through 8 lack both evidence and insertion points. Keep explicit Full Rebuild, backup and atomic replacement. See [evidence and validation](Assignment012.md).

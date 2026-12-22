@@ -86,6 +86,7 @@ internal sealed partial class ActivityInterpreter(Career career, JournalRecord r
                 break;
         }
         ReadOperations();
+        ReadCampaigns();
         ReadFreight();
         ReadExploration();
     }

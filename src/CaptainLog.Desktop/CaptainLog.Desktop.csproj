@@ -5,7 +5,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>../../assets/branding/Product.ico</ApplicationIcon>
-    <Version>0.5.1-alpha</Version>
+    <Version>0.6.0-alpha</Version>
     <Company>Omega Logic Solutions</Company>
     <Product>Captain's Log</Product>
     <PublishSingleFile>true</PublishSingleFile>
