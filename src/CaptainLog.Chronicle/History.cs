@@ -13,8 +13,9 @@ internal sealed class History
 
     public Career Initialize(string fid, string name)
     {
+        // Windows also forbids ASCII control characters that Unix permits in filenames.
         string stem = string.Concat(name.Select(c =>
-            c == ' ' || Path.GetInvalidFileNameChars().Contains(c) || "<>:\"/\\|?*".Contains(c) ? '-' : c)).TrimEnd('.');
+            c <= ' ' || "<>:\"/\\|?*".Contains(c) ? '-' : c)).TrimEnd('.');
         if (stem.Length == 0 || System.Text.RegularExpressions.Regex.IsMatch(stem,
             @"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
         {

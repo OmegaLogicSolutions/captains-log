@@ -7,8 +7,27 @@ TestResults/
 /output/
 /dist/
 /state/
-Journal*.log
-Journal*.LOG
+[Jj][Oo][Uu][Rr][Nn][Aa][Ll]*.[Ll][Oo][Gg]
+[Aa][Ll][Ii][Aa][Ss][Ee][Ss].[Jj][Ss][Oo][Nn]
+history.json
+history.json.tmp
+history-*.json
+chronicle.html
+chronicle.html.tmp
+chronicle.html.previous
+backups/
+processing.log
+errors.log
+.env
+.env.*
+*.pfx
+*.key
+*.user.json
+settings.json
+*.p12
+*.pem
+*.pubxml.user
+.vscode/settings.json
 /Elite Dangerous/
 /Elite Dangerous Demo/
 /local-data/

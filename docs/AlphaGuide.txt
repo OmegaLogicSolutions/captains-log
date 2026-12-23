@@ -1,8 +1,16 @@
-CAPTAIN'S LOG  |  0.6.1-alpha  |  WINDOWS x64
+CAPTAIN'S LOG  |  0.6.1-alpha  |  WINDOWS x64 DESKTOP / LINUX x64 CLI
 Developed by Omega Logic Solutions
 Unofficial Elite Dangerous companion. Not endorsed by Frontier Developments.
 
-Getting started
+Read the Closed Alpha Evaluation Terms in LICENSE.md before use.
+Third-party components retain their own licenses and notices.
+
+Both archives include .NET 10. Keep the archive and its .sha256 file together.
+Compare the hash with a copy from the developer before running. On Windows,
+use Get-FileHash .\CaptainLog-v0.6.1-alpha-win-x64.zip -Algorithm SHA256 in
+PowerShell. The hash checks file integrity. This alpha is unsigned.
+
+Windows desktop
 Extract the entire ZIP to a private folder and double-click CaptainLog.exe.
 No installer, administrative privileges or separate .NET installation is needed.
 This is an unsigned closed alpha. Only run a copy obtained from the developer.
@@ -14,7 +22,7 @@ from the journals. Choose a private local folder you can write to, preferably
 outside sync services. Use a dedicated output folder per journal collection.
 Your selections are saved separately from history in %LOCALAPPDATA%\CaptainLog.
 
-Updating and reading
+Updating and reading on Windows
 Choose Update Chronicle to process completed journals for all Commanders.
 A journal still in use may be deferred. Close the game normally and update again.
 No new completed journals is a successful result. This utility does not monitor
@@ -25,6 +33,71 @@ The list uses folder names. Suffixes such as _2 distinguish duplicate names and
 resets. Expand sections and follow the links to dates, vessels and discoveries.
 Open Output Folder shows all generated files. Each report is a standalone HTML
 file under careers\<career>. An update can recreate a missing report.
+
+Linux command line (experimental)
+An independent reviewer ran this CLI on Debian 13 x86-64 without a separate
+.NET installation. Synthetic journals passed fresh and incremental processing,
+idle updates, aliases, read-only source access, invalid path handling, refusal
+of incompatible snapshots and protected Full Rebuild with verified backups.
+Other distributions and live Proton setups remain unverified.
+
+This CLI targets x86-64 Linux with glibc. It runs without a Windows desktop,
+Proton or a separately installed .NET runtime.
+Use a supported .NET 10 distribution. On Ubuntu 24.04 the native requirements
+are ca-certificates, libc6, libgcc-s1, libgssapi-krb5-2, libicu74, libssl3t64,
+libstdc++6, tzdata and zlib1g. Other distributions use different package names.
+Alpine/musl, ARM and graphical Linux integration are outside this release.
+
+In a terminal in your download folder, extract to a new private directory.
+
+  umask 077
+  sha256sum -c CaptainLog-v0.6.1-alpha-linux-x64.tar.gz.sha256
+
+Stop if the checksum fails. After a successful check, run
+
+  mkdir -p "$HOME/captains-log-0.6.1"
+  tar -xzf CaptainLog-v0.6.1-alpha-linux-x64.tar.gz -C "$HOME/captains-log-0.6.1"
+  cd "$HOME/captains-log-0.6.1"
+
+The binary should have execute permission. If the
+extractor lost it, run chmod u+x ./CaptainLog.Chronicle. Use a filesystem
+that allows execution. If .NET needs to extract files, its default location is
+$HOME/.net. If necessary set DOTNET_BUNDLE_EXTRACT_BASE_DIR to a private
+writable directory that permits execution. Do not run the CLI as root.
+
+Locate the folder containing Journal.*.log files. For Steam/Proton, start
+in the Steam library containing Elite Dangerous. One possible path is
+
+  <library>/steamapps/compatdata/359320/pfx/drive_c/users/steamuser/Saved Games/Frontier Developments/Elite Dangerous
+
+Library roots vary with additional drives, Flatpak and custom prefixes.
+For Wine or Lutris inspect the configured game prefix under drive_c/users
+and the relevant user's Saved Games folder. Confirm the actual directory or
+use a private copy. Discovery reads the selected directory, not subfolders.
+Use exact path spelling and quote both arguments. Replace the example path.
+
+  journals="/path/to/your/Elite Dangerous"
+  output="$HOME/captains-log-history"
+  ./CaptainLog.Chronicle "$journals" "$output"
+
+Repeat the command to update. Supply a readable journal directory and a
+dedicated writable output directory. Neither may contain the other. Close
+the game normally first. The CLI processes completed journals and can defer
+the newest one. Open careers/<career>/chronicle.html under the output folder
+in a local browser. Exit 0 means success, 1 a processing failure, 2 bad usage.
+Read errors in the terminal. One writer at a time per output folder.
+
+On Linux, "Update Chronicle" below means the same two-argument command.
+Only for a deliberate Full Rebuild, after checking all journals and saving a
+copy of your output, append --rebuild. This command does not prompt.
+
+  ./CaptainLog.Chronicle "$journals" "$output" --rebuild
+
+Both platforms
+Keep the same local time zone for an existing history. Dates use local gameplay
+days while activity times are UTC. Use separate outputs for platform tests.
+On Linux use / as the path separator. Respect the case of Aliases.json and
+history.json. The CLI does not use Windows settings or launch a browser.
 
 Campaigns
 Expand Campaigns above the daily chronicle, then Ongoing or Concluded.
@@ -61,13 +134,13 @@ is needed. Remove the file to restore the journal labels. Example
 {
   "Systems": [
     {
-      "SystemAddress": 13866704446977,
-      "JournalName": "Col 285 Sector PZ-C b27-6",
-      "FriendlyName": "Simstarr System"
+      "SystemAddress": 123456,
+      "JournalName": "Example System",
+      "FriendlyName": "Home Base"
     }
   ],
   "Stations": [
-    { "MarketID": 3967595778, "FriendlyName": "Alice Smallcat Beacon" }
+    { "MarketID": 789012, "FriendlyName": "Example Port" }
   ]
 }
 
@@ -83,19 +156,20 @@ history remain unchanged. Full Rebuild leaves the file in place and copies
 it beside the history backup with the same stem and .Aliases.json suffix.
 For recovery copy that companion as Aliases.json beside restored history.json.
 
-Full Rebuild and recovery
+Reading income and purchases
 Expand earnings and voucher headings for location and faction breakdowns. Bonuses are shown
 separately for reference. Do not add them to the reported earnings. A purchase marked as
 possible mission supply fits the delivery operation. Quantities can differ and the source of
 delivered units is unknown. Expand an operation to find intervening promotions and payments.
 
+Full Rebuild and recovery
 This alpha needs snapshot version 15. For any older snapshot, including earlier 0.6.1-alpha builds, keep the old
 application and output until you verify that all source journals are available.
 Use Full Rebuild to regenerate all finalized daily entries, or select an
 empty output folder and run Update Chronicle to start a separate history.
 
-Use Update Chronicle for routine work. Full Rebuild asks for confirmation and
-starts over using only the available completed journals. Older history may be
+Use Update Chronicle for routine work. The desktop asks for confirmation.
+Full Rebuild starts over using only the available completed journals. Older history may be
 lost if files are missing. First keep a separate copy of the whole output folder.
 Before replacing history.json the program saves the previous snapshot as
 backups\history-<UTC date and time>-<unique code>.json. A failed backup stops
@@ -123,10 +197,25 @@ These records cannot establish current inventory or official totals.
 Pattern-based Campaign recognition remains future work.
 
 If there is a problem, check folder paths, permissions and free space. Send the
-developer the app version, Windows version, steps and sanitized error text.
-Review processing.log and errors.log under %LOCALAPPDATA%\CaptainLog privately.
+developer the app version, OS version, steps, expected and actual results,
+and sanitized error text. On Linux include the distribution and architecture.
+On Windows review processing.log and errors.log under %LOCALAPPDATA%\CaptainLog privately.
 Do not send raw journals, history, reports, full logs, account identifiers or
 private messages. Include only redacted excerpts needed to explain the issue.
+
+If evidence is needed, reproduce with invented names and IDs. Remove private
+paths, Commander and account IDs, ship and carrier identifiers, coordinates,
+chat and credentials. Inspect every line before sharing a minimal example.
+
+Closed alpha tester checklist
+[ ] Check the hash and extract to a private folder. Confirm the version.
+[ ] Select a completed journal collection and an empty, separate output.
+[ ] Open each career. Check dates, ships, details and historical links.
+[ ] Repeat with no new journals. Confirm that history stays unchanged.
+[ ] Try an alias and update again. Check the resulting labels.
+[ ] With a disposable output copy and complete journals, test rebuild and
+    recovery. Verify that a previous snapshot and any aliases were backed up.
+[ ] Report failures with sanitized details and your OS and app versions.
 
 The product and developer artwork were supplied by the product owner.
 Microsoft .NET runtime license and third-party notices accompany this package.

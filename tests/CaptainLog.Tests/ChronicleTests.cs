@@ -23,6 +23,15 @@ public sealed partial class ChronicleTests : IDisposable
     private const string Landing = "\"event\":\"Touchdown\",\"Body\":\"Alpha 1\",\"PlayerControlled\":true";
 
     [Fact]
+    public void CareerFoldersUseTheSamePortableNamesAcrossPlatforms()
+    {
+        History history = new() { Version = 15 };
+        Assert.Equal("A-B-C-D", history.Initialize("A", "A\tB/C\\D").Directory);
+        Assert.Equal("a-b-c-d_2", history.Initialize("B", "a b:c?d").Directory);
+        Assert.Equal("_CON", history.Initialize("C", "CON.").Directory);
+    }
+
+    [Fact]
     public void ProfilesDoNotTransferControlOrLoseLocalization()
     {
         Write(1, 1, 1, Parent, "\"event\":\"Loadout\",\"ShipID\":8,\"Ship\":\"Explorer_NX\"",
