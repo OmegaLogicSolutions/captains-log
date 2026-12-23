@@ -39,10 +39,18 @@ unless you qualify again or already recorded completion or a reward.
 Completion alone does not prove collective success. A currency balance is
 not evidence of a specific reward. Carrier market sales show gross proceeds.
 
+Reading chronological groups
+Expand Missions for the summary and timed mission rows. Consecutive combat
+engagements share a heading and retain separate results. Outfitting at one
+known workshop can show several vessels. Repeated identical modules show
+a quantity. Module sizes and ratings appear when supported by the journal.
+Expand the itinerary for individual passages. Consecutive work of the same
+kind normally shares one heading. Gathering at a site shows totals by material.
+
 Daily hauling and materials
 Construction and Fleet Carrier Logistics can share a heading when consecutive
 on the same vessel. Carrier transactions do not prove construction deliveries.
-Materials Gathered groups short shipboard encoded pickups around freight operations.
+Materials Gathered groups short shipboard encoded pickups around freight and mission operations.
 Dedicated gathering, including planetary raw materials, retains its own detail.
 
 Optional friendly names
@@ -76,7 +84,12 @@ it beside the history backup with the same stem and .Aliases.json suffix.
 For recovery copy that companion as Aliases.json beside restored history.json.
 
 Full Rebuild and recovery
-This alpha needs snapshot version 11. For any older snapshot, including earlier 0.6.1-alpha builds, keep the old
+Expand earnings and voucher headings for location and faction breakdowns. Bonuses are shown
+separately for reference. Do not add them to the reported earnings. A purchase marked as
+possible mission supply fits the delivery operation. Quantities can differ and the source of
+delivered units is unknown. Expand an operation to find intervening promotions and payments.
+
+This alpha needs snapshot version 15. For any older snapshot, including earlier 0.6.1-alpha builds, keep the old
 application and output until you verify that all source journals are available.
 Use Full Rebuild to regenerate all finalized daily entries, or select an
 empty output folder and run Update Chronicle to start a separate history.

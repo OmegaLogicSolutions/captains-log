@@ -5,17 +5,26 @@ namespace CaptainLog.Chronicle;
 
 internal static class ActivityNarrative
 {
-    public static string Describe(Career career, ActivityBlock block)
+    public static string Describe(Career career, PresentationGroup group)
     {
+        ActivityBlock block = group.Overview;
         Activity first = block.First;
-        string vessel = VesselReference(career, first.Evidence.Vessel, first.ShipLabel, first.Named);
+        bool mixed = group.Parts.Any(p => p.First.Evidence.Vessel != first.Evidence.Vessel || p.First.ShipLabel != first.ShipLabel || p.First.OnFoot != first.OnFoot);
+        string vessel = mixed ? "" : VesselReference(career, first.Evidence.Vessel, first.ShipLabel, first.Named);
         string mode = first.OnFoot ? " on foot" : vessel.Length == 0 ? "" : $" aboard {vessel}";
+        if (mixed)
+        {
+            string[] modes = group.Parts.Select(p => ActivityReport.VesselLabel(career, p.First))
+                .Where(label => label.Length > 0).Distinct()
+                .Select(label => label == "On foot" ? "on foot" : $"aboard {label}").ToArray();
+            mode = modes.Length == 0 ? "" : $" {string.Join(" and ", modes)}";
+        }
         string subject = "The Commander";
         Dictionary<ActionKind, Measure> counts = block.Summary.Counts;
         Measure purchases = counts.GetValueOrDefault(Purchase);
         Measure sales = counts.GetValueOrDefault(MarketSale);
         Measure deliveries = counts.GetValueOrDefault(Delivery);
-        string? location = Place(first.SystemName, first.Place);
+        string? location = group.Parts.Count > 1 ? null : Place(first.SystemName, first.Place);
         string where = location == null ? "" : $" at {Aliases.Location(first.SystemName, first.Place, first.Site?.Market, true)}";
         switch (block.Type)
         {
@@ -45,6 +54,12 @@ internal static class ActivityNarrative
                     {
                         continue;
                     }
+                    if (kind == Bond && counts.TryGetValue(CreditedDestruction, out Measure kills) && kills.Count < value.Count)
+                    {
+                        awards.Add(Count(value.Count, "combat bond") + Money(value));
+                        awards.Add(Count(kills.Count, "credited enemy ship destruction"));
+                        continue;
+                    }
                     string noun = kind switch
                     {
                         Bond when counts.ContainsKey(CreditedDestruction) => "credited enemy ship destruction",
@@ -65,6 +80,14 @@ internal static class ActivityNarrative
                 return $"{subject} made {Count(block.Items.Count, "outfitting change")}{mode}.";
             case ActivityType.EngineeringWork:
                 return $"{subject} completed engineering work{mode}.";
+            case ActivityType.CartographicIncome:
+            case ActivityType.BiologicalIncome:
+            case ActivityType.BountyIncome:
+            case ActivityType.BondIncome:
+                return $"{ActivityReport.Label(first.Kind)} · {Count(block.Items.Count, "transaction")}{Money(counts[first.Kind])}.";
+            case ActivityType.Routine when block.Items.Count > 1:
+                return $"{ActivityReport.Label(first.Kind)} · {block.Items.Count:N0} records{mode}.";
+            case ActivityType.Routine:
             case ActivityType.Milestone:
                 string detail = Encode(first.Description);
                 return first.Kind switch

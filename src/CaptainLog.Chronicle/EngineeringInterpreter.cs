@@ -38,7 +38,13 @@ internal sealed partial class ActivityInterpreter
         }
         string? Module(string key)
         {
-            string? name = Fields.Display(Data, key)?.TrimStart('$').TrimEnd(';').Replace('_', ' ');
+            string? name = Fields.Display(Data, key);
+            if (Data.Text(key + "_Localised") == null && Data.Text(key) is string code &&
+                (code.StartsWith('$') || code.Contains('_')))
+            {
+                // The model is retained by ModuleIdentity, even if its readable name is absent.
+                name = "module";
+            }
             if (record.EventName != "ModuleSwap" || name == null || Data.Text(key + "_Localised") == null)
             {
                 return name;
@@ -71,7 +77,27 @@ internal sealed partial class ActivityInterpreter
         }
         Add(record.EventName == "ModuleBuy" ? Outfitting : ModuleChange, ship,
             Join(action, sold == null ? null : $"sold {sold}", stored == null ? null : $"stored {stored}"),
-            credits: Number(Data, "BuyPrice"));
+            credits: Number(Data, "BuyPrice"), module: ModuleIdentity());
+    }
+
+    // Keep model codes separate from the localized service descriptions and vessel statistics.
+    private ModuleEvidence ModuleIdentity()
+    {
+        List<string> models = [];
+        foreach (string field in new[] { "BuyItem", "RetrievedItem", "StoredItem", "SellItem", "FromItem", "ToItem" })
+        {
+            if (Data.Text(field) is string code && !code.Equals("Null", StringComparison.OrdinalIgnoreCase))
+            {
+                string? rating = Data.Text(field + "Rating");
+                models.Add(rating == null ? code : $"{code} ({rating})");
+            }
+        }
+        if (record.EventName == "MassModuleStore")
+        {
+            models.AddRange(Rows("Items").Select(row => row.Text("Name") ?? row.Text("Name_Localised")).OfType<string>());
+        }
+        bool repeatable = models.Count == 1 && record.EventName is "ModuleRetrieve" or "ModuleStore" or "ModuleBuy";
+        return new(record.EventName, string.Join(", ", models), repeatable);
     }
 
     private void Craft()

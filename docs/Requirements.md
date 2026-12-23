@@ -44,3 +44,19 @@ Keep uninterrupted primary work together across routine surveying. Retain signif
 Show qualifying goals as Active or Concluded at the latest career evidence. Respect withdrawal, renewed participation, explicit completion and reward evidence. Prefer explicit top-group standings. A balance snapshot cannot establish a reward.
 
 Support optional user-maintained Aliases.json in the output folder. Update finalized and working presentations on ordinary updates, preserve journal identities and protect working output from invalid definitions. See the [guide](AlphaGuide.txt) for lookup rules and recovery.
+
+### Assignment 012B
+
+One chronological grouping decision per career day must drive narrative and expandable activity details. Under 012B2, an explicit domain boundary takes precedence. Otherwise adjacent activities in the same category consolidate by default. Different categories require explicit compatibility. Incidental surveying must use the same policy. Aggregate same-site gathering by category and material. Keep mission IDs and module model codes internal. Preserve compatible sequences across routine context changes. Retain original activities, attribution, individual engagements, mission evidence and historical links. Break groups at substantive incompatible work, individual milestones and domain-specific boundaries. A common outfitting location can include multiple vessels. Require matching model evidence for repeated module rows. Keep engineering sessions, deliberate gathering and substantive exploration visible. Never use a universal time cutoff, friendly name or day-wide category grouping to infer continuity. See [presentation policy and verification](Assignment012B.md).
+
+### Assignment 012C
+
+Reserve individual headings for explicit historical milestones. Give ordinary and unfamiliar actions the default consolidation policy. Combine consecutive sales of the same data type and consecutive redemptions of the same voucher type. Retain distinct locations, factions, financial terms and count units. Report bonuses within earnings and avoid claims of unique discovery counts.
+
+Include reasonably supported purchases within the observed mission operation. Distinguish inferred supply from recorded purchases, deliveries and outcomes. Preserve cost, quantity, supplier, vessel, contract references and cumulative statistics. Leave ambiguous purchases independent and preserve substantive interruptions. See [acceptance cases](Assignment012C.md).
+
+### Assignment 012C2
+
+Evaluate supporting transactions in the surrounding operation. Mixed purchases, split deliveries, concurrent contracts and carried stock can produce unequal individual quantities. Require observed commodity and vessel evidence and preserve independent commerce. Show possible supply without asserting a contract allocation or cargo provenance.
+
+Keep historical recognition separate from interruption. Preserve individual promotions, rank observations and routine liability payments in chronological detail when compatible activity resumes. Otherwise retain standalone presentation. Preserve timestamps, references, financial measures, vessel attribution and contract outcomes. Death, vessel destruction and substantive incompatible work remain boundaries. See the [seven-day acceptance review](Assignment012C2.md).

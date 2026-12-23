@@ -278,7 +278,8 @@ internal sealed partial class ActivityInterpreter
         bool organic = kind == "SellOrganicData";
         decimal? bonus = Number(Data, "Bonus");
         decimal? total = Number(Data, "TotalEarnings");
-        string? count = null;
+        int? entries = null;
+        string? unit = null;
         if (organic && Data.TryGetProperty("BioData", out JsonElement rows) && rows.ValueKind == JsonValueKind.Array)
         {
             decimal? values = 0;
@@ -294,20 +295,23 @@ internal sealed partial class ActivityInterpreter
                 bonus += Number(row, "Bonus");
             }
             total ??= values + bonus;
-            count = $"{rows.GetArrayLength()} specimens";
+            entries = rows.GetArrayLength();
+            unit = "specimens";
         }
         else if (!organic)
         {
             total ??= Number(Data, "BaseValue") + bonus;
             if (Data.TryGetProperty("Systems", out JsonElement systems) && systems.ValueKind == JsonValueKind.Array)
             {
-                count = $"{systems.GetArrayLength()} systems";
+                entries = systems.GetArrayLength();
+                unit = "systems";
             }
             else if (Data.TryGetProperty("Discovered", out JsonElement discoveries) && discoveries.ValueKind == JsonValueKind.Array && kind == "MultiSellExplorationData")
             {
-                count = $"{discoveries.GetArrayLength()} systems listed under discoveries";
+                entries = discoveries.GetArrayLength();
+                unit = "systems listed under discoveries";
             }
         }
-        Add(organic ? Biology : Cartography, description: Join(count, bonus == null ? null : $"bonus {bonus:N0} cr"), credits: total);
+        Add(organic ? Biology : Cartography, credits: total, income: new(entries, unit, bonus));
     }
 }

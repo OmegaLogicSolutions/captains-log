@@ -99,7 +99,7 @@ internal sealed partial class ActivityInterpreter(Career career, JournalRecord r
     private void Add(ActionKind kind, long? ship = null, string? description = null, long? quantity = null,
         decimal? credits = null, long? project = null, string? commodity = null, PurchaseContext[]? suppliers = null,
         Modification? modification = null, string? support = null, string? opponent = null, Observation? observation = null,
-        Work? work = null)
+        Work? work = null, ModuleEvidence? module = null, IncomeEvidence? income = null)
     {
         if (career.GameplayDate is not DateOnly date)
         {
@@ -111,7 +111,7 @@ internal sealed partial class ActivityInterpreter(Career career, JournalRecord r
         }
         Day day = career.Working ??= new Day(date, []);
         string? label = ship is long id ? career.Fleet.GetValueOrDefault(id)?.Label : null;
-        MarketSite? site = kind is Purchase or MarketSale or Delivery or Biology or Cartography ? Site() : null;
+        MarketSite? site = kind is Purchase or MarketSale or Delivery or BountyRedemption or BondRedemption or Biology or Cartography or Outfitting or ModuleChange ? Site() : null;
         Engagement? engagement = kind is Participation or Bond or CapitalBond or Bounty or PlayerKill or Death
             || work?.Kind == WorkKind.Gather ? Context.ConflictZone : null;
         string? place = engagement?.Intensity ?? site?.Station ?? Fields.Display(Data, "StationName")
@@ -141,7 +141,7 @@ internal sealed partial class ActivityInterpreter(Career career, JournalRecord r
         day.Activities.Add(new(new(record.Source, record.Timestamp, ship), routeIndex, kind, label,
             system, place,
             description, quantity, credits, project, commodity, suppliers, kind is not (Finding or Destination or Biology or Cartography) && Walking,
-            ship is long key && career.Fleet.GetValueOrDefault(key)?.Name != null, site, engagement, modification, support, opponent, observation?.Type, work));
+            ship is long key && career.Fleet.GetValueOrDefault(key)?.Name != null, site, engagement, modification, support, opponent, observation?.Type, work, module, income));
     }
 
     private bool IsEmpty(string key) =>

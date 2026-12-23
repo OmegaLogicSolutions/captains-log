@@ -38,7 +38,7 @@ internal static class OperationsReport
         Synthesis => "Synthesis",
         Pledge => "Power pledges",
         PowerDelivery => "Powerplay deliveries",
-        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        _ => kind.ToString()
     };
 
     private static string FlowName(Flow flow) => flow switch
@@ -255,7 +255,7 @@ internal static class OperationsReport
                     Synthesis => "synthesized supplies",
                     Pledge => block.First.Description == null ? "made a Powerplay pledge" : $"pledged to {Encode(block.First.Description)}",
                     PowerDelivery => "delivered Powerplay supplies",
-                    _ => throw new ArgumentOutOfRangeException(nameof(block))
+                    _ => $"recorded {Label(block.First.Work!.Kind)}"
                 };
                 return $"The Commander {verb}{money}.";
         }
@@ -264,14 +264,14 @@ internal static class OperationsReport
     private static string MissionNarrative(ActivityBlock block)
     {
         List<string> phrases = [];
-        foreach (var group in block.Items.GroupBy(i => i.Work!.Kind))
+        foreach (var group in block.Items.Where(i => i.Work != null).GroupBy(i => i.Work!.Kind))
         {
             if (group.Key is DepotCollection or DepotDelivery)
             {
                 phrases.Add($"{(group.Key == DepotDelivery ? "delivered" : "collected")} {group.Sum(a => a.Quantity):N0} t of mission cargo");
                 continue;
             }
-            if (group.Key == Redirected && block.Items.Any(i => i.Work!.Kind != Redirected))
+            if (group.Key == Redirected && block.Items.Any(i => i.Work?.Kind != Redirected))
             {
                 continue;
             }
@@ -318,24 +318,71 @@ internal static class OperationsReport
                 html.Append($"<p>Collected at {string.Join(", ", places)}</p>");
             }
         }
-        AnchorKind(html, totals, Gather);
+        // A merged daily section can receive links to any of the former pickup runs.
+        if (block.Type == ActivityType.Gathering)
+        {
+            foreach (var source in block.Items.Select(a => a.Evidence.Source).Distinct())
+            {
+                html.Append($"<span id=\"{Anchor(source)}\"></span>");
+            }
+        }
+        else
+        {
+            AnchorKind(html, totals, Gather);
+        }
         AnchorKind(html, totals, MinedSale);
         Breakdown(html, totals.Resources, false, Flow.Collected, Flow.MinedSale);
+    }
+
+    public static void Missions(StringBuilder html, Career career, PresentationGroup group)
+    {
+        OperationTotals totals = group.Overview.Summary.Operations;
+        HashSet<CaptainLog.Journals.RecordSource> exactMatches = group.Overview.Items
+            .Where(a => a.Suppliers is [PurchaseContext source] && source.Quantity == a.Quantity)
+            .Select(a => a.Suppliers![0].Source).ToHashSet();
+        html.Append("<p>");
+        html.Append(string.Join(" · ", totals.Counts.Select(pair => Amount(pair.Key, pair.Value))));
+        html.Append("</p><h4>Mission details</h4>");
+        string? previous = null;
+        foreach (ActivityBlock part in group.Timeline)
+        {
+            foreach (Activity item in part.Items)
+            {
+                string? location = item.SystemName == null && item.Place == null ? null
+                    : Aliases.Location(item.SystemName, item.Place, item.Site?.Market);
+                string context = string.Join(" · ", new[] { ActivityReport.VesselLabel(career, item), location }
+                    .Where(s => !string.IsNullOrWhiteSpace(s)));
+                if (previous != context)
+                {
+                    if (previous != null)
+                    {
+                        html.Append("</ol>");
+                    }
+                    html.Append($"<p>{context}</p><ol>");
+                    previous = context;
+                }
+                if (part.CanBeIncidental)
+                {
+                    html.Append($"<li>{ActivityReport.Observation(item)}</li>");
+                }
+                else if (item.Kind == ActionKind.Purchase)
+                {
+                    string evidence = exactMatches.Contains(item.Evidence.Source)
+                        ? "Matching commodity and quantity." : "Commodity matches the delivery operation.";
+                    html.Append($"<li>{ActivityReport.PurchaseLine(item, "")} Possible mission supply. {evidence}</li>");
+                }
+                else
+                {
+                    MissionRow(html, item);
+                }
+            }
+        }
+        html.Append("</ol>");
     }
 
     public static void Details(StringBuilder html, ActivityBlock block)
     {
         OperationTotals totals = block.Summary.Operations;
-        if (block.Type == ActivityType.Missions)
-        {
-            html.Append("<ul>");
-            foreach (Activity item in block.Items)
-            {
-                MissionRow(html, item);
-            }
-            html.Append("</ul>");
-            return;
-        }
         if (block.Type == ActivityType.Mining)
         {
             foreach (string location in totals.Locations.Keys)
@@ -360,11 +407,6 @@ internal static class OperationsReport
                 html.Append($"<p>{Encode(group.Key)} · {group.Count():N0}</p>");
             }
             Breakdown(html, totals.Resources, false, Flow.Refined);
-            Incidental(html, block);
-            return;
-        }
-        if (block.Type == ActivityType.Gathering)
-        {
             Incidental(html, block);
             return;
         }
@@ -419,6 +461,10 @@ internal static class OperationsReport
             }
         }
         fields.AddRange(new[] { tonnes, credits }.OfType<string>().Select(Encode));
+        if (item.Evidence.Time is DateTimeOffset observed)
+        {
+            fields.Insert(0, $"{observed.UtcDateTime:HH:mm} UTC");
+        }
         html.Append($"<li id=\"{Anchor(item.Evidence.Source)}\">{string.Join(" · ", fields)}");
         if (work.PriorAcceptance is Evidence accepted)
         {

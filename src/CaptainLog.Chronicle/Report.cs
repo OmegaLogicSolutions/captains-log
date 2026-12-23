@@ -217,28 +217,19 @@ internal static class Report
         OperationsReport.Support(html, day.Support);
         OperationsReport.MissionContext(html, day);
         ActivityReport.Summary(html, daily.Actions, career.Context, false, daily: true, activities: day.Activities);
-        List<ActivityBlock> blocks = ActivityBlock.Consolidate(day, out ActivityBlock? materials);
+        List<PresentationGroup> groups = PresentationGroup.Create(day, out ActivityBlock? materials);
         if (materials != null)
         {
             html.Append("<details><summary>Materials Gathered</summary>");
             OperationsReport.Incidental(html, materials);
             html.Append("</details>");
         }
-        html.Append($"<p>{Narrative(career, day, daily, blocks)}</p>");
-        for (int index = 0; index < blocks.Count;)
+        html.Append($"<p>{Narrative(career, day, daily, groups)}</p>");
+        foreach (PresentationGroup group in groups)
         {
-            if (blocks[index].Type == ActivityType.Procurement && blocks[index].Items.Count == 1)
+            if (group.Overview.Type != ActivityType.Procurement || group.Overview.Items.Count != 1)
             {
-                index++;
-                continue;
-            }
-            if (blocks[index].Type == ActivityType.Combat)
-            {
-                ActivityReport.Combat(html, career, blocks, ref index);
-            }
-            else
-            {
-                ActivityReport.Details(html, career, blocks[index++]);
+                ActivityReport.Details(html, career, group);
             }
         }
         foreach (Travel location in day.Route.Where(t => t.Kind == "Location" && career.Exploration.Records.Values.Any(r => r.Evidence.Source == t.Source)))
@@ -279,16 +270,17 @@ internal static class Report
         html.Append("</ol></details>");
     }
 
-    private static string Narrative(Career career, Day day, Totals daily, List<ActivityBlock> blocks)
+    private static string Narrative(Career career, Day day, Totals daily, List<PresentationGroup> groups)
     {
         string subject = $"CMDR {Encode(career.Name)}";
         List<string> sentences = [];
         int position = 0;
-        foreach (ActivityBlock block in blocks)
+        foreach (PresentationGroup group in groups)
         {
+            ActivityBlock block = group.Overview;
             DescribeRoute(career, day, position, block.First.RouteIndex, subject, sentences);
             position = block.Items[^1].RouteIndex;
-            sentences.Add(ActivityNarrative.Describe(career, block));
+            sentences.Add(ActivityNarrative.Describe(career, group));
         }
         DescribeRoute(career, day, position, day.Route.Count, subject, sentences);
         if (daily.Travel.Jumps > 1 && daily.Travel.Missing == 0)

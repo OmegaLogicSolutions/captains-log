@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using static CaptainLog.Chronicle.ActionKind;
 using static CaptainLog.Chronicle.Report;
 
@@ -6,7 +7,7 @@ namespace CaptainLog.Chronicle;
 
 internal static class ActivityReport
 {
-    private static string Label(ActionKind kind) => kind switch
+    internal static string Label(ActionKind kind) => kind switch
     {
         Destination => "Notable destination",
         Biology => "Biological data earnings",
@@ -37,7 +38,7 @@ internal static class ActivityReport
         Rebuy => "Insurance rebuy",
         FighterLoss => "Fighter destroyed",
         SrvLoss => "SRV destroyed",
-        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        _ => kind.ToString()
     };
 
     private static string Amount(ActionKind kind, Measure value, bool compact = false)
@@ -324,15 +325,12 @@ internal static class ActivityReport
         return start == end ? start : $"{start}–{(start[..10] == end[..10] ? end[11..] : end)}";
     }
 
-    public static void Combat(StringBuilder html, Career career, List<ActivityBlock> blocks, ref int index)
+    private static void Combat(StringBuilder html, Career career, IReadOnlyList<ActivityBlock> blocks)
     {
-        ActivityBlock final = blocks.Skip(index).TakeWhile(b => b.Type == ActivityType.Combat).Last();
-        html.Append($"<details><summary>Combat · UTC · {Period(blocks[index].First, final.Last)}</summary>");
-        bool multiple = blocks[index] != final;
+        bool multiple = blocks.Count > 1;
         Activity? previous = null;
-        while (index < blocks.Count && blocks[index].Type == ActivityType.Combat)
+        foreach (ActivityBlock block in blocks)
         {
-            ActivityBlock block = blocks[index++];
             Activity first = block.First;
             if (previous == null || previous.Evidence.Vessel != first.Evidence.Vessel || previous.ShipLabel != first.ShipLabel ||
                 previous.OnFoot != first.OnFoot || previous.SystemName != first.SystemName)
@@ -363,7 +361,6 @@ internal static class ActivityReport
             html.Append("</p>");
             OperationsReport.Incidental(html, block);
         }
-        html.Append("</details>");
     }
 
     internal static string DestinationLabel(Activity item, bool narrative)
@@ -376,8 +373,9 @@ internal static class ActivityReport
             ? Aliases.SystemLabel(item.SystemName, narrative: narrative) : Encode(item.Description);
     }
 
-    public static void Details(StringBuilder html, Career career, ActivityBlock block)
+    public static void Details(StringBuilder html, Career career, PresentationGroup group)
     {
+        ActivityBlock block = group.Overview;
         Activity first = block.First;
         string title = block.Type switch
         {
@@ -387,17 +385,144 @@ internal static class ActivityReport
             ActivityType.Hauling => "Construction and Fleet Carrier Logistics",
             ActivityType.EngineeringWork => "Engineering",
             ActivityType.Equipment => "Outfitting",
-            ActivityType.Milestone => Label(first.Kind),
+            ActivityType.Milestone or ActivityType.Routine or ActivityType.CartographicIncome or ActivityType.BiologicalIncome
+                or ActivityType.BountyIncome or ActivityType.BondIncome => Label(first.Kind),
             _ => block.Type.ToString()
         };
         string period = Period(block.First, block.Last);
-        string vessel = VesselReference(career, first.Evidence.Vessel, first.ShipLabel, first.Named);
-        html.Append($"<details><summary>{title} · UTC · {period}</summary><p>{(first.OnFoot ? "On foot" : vessel)}</p>");
+        html.Append($"<details><summary>{title} · UTC · {period}</summary>");
+        if (block.Type == ActivityType.Missions)
+        {
+            OperationsReport.Missions(html, career, group);
+        }
+        else if (group.Timeline.Count == group.Parts.Count)
+        {
+            OperationDetails(html, career, block, group.Parts);
+        }
+        else
+        {
+            foreach (ActivityBlock part in group.Timeline)
+            {
+                if (part.CanBeIncidental)
+                {
+                    foreach (Activity item in part.Items)
+                    {
+                        html.Append($"<p>{Observation(item)}</p>");
+                    }
+                    continue;
+                }
+                html.Append($"<p>UTC · {Period(part.First, part.Last)}</p>");
+                OperationDetails(html, career, part, [part]);
+            }
+        }
+        html.Append("</details>");
+    }
+
+    internal static string Observation(Activity item)
+    {
+        string label = item.Work == null ? Encode(Detail(item.Kind, item.Description, item.Credits))
+            : Join(OperationsReport.Label(item.Work.Kind), item.Credits is decimal amount ? $"{amount:N0} cr" : "Amount unavailable");
+        string? location = item.SystemName == null && item.Place == null ? null
+            : Aliases.Location(item.SystemName, item.Place, item.Site?.Market);
+        string anchor = item.Work == null ? "" : $"<span id=\"{Anchor(item.Evidence.Source)}\"></span>";
+        return $"{anchor}<strong>{label}</strong> · {Join(Time(item.Evidence.Time), "UTC", location)}";
+    }
+
+    private static void OperationDetails(StringBuilder html, Career career, ActivityBlock block, IReadOnlyList<ActivityBlock> parts)
+    {
+        Activity first = block.First;
+        if (block.Type == ActivityType.Combat)
+        {
+            Combat(html, career, parts);
+        }
+        else if (block.Type == ActivityType.Gathering)
+        {
+            string vessels = string.Join(", ", parts.Select(p => VesselLabel(career, p.First))
+                .Where(label => label.Length > 0).Distinct());
+            if (vessels.Length > 0)
+            {
+                html.Append($"<p>{vessels}</p>");
+            }
+            OperationsReport.Incidental(html, block);
+        }
+        else if (first.Income != null)
+        {
+            IncomeDetails(html, block);
+        }
+        else
+        {
+            if (block.Type == ActivityType.Equipment && (first.Place != null || first.SystemName != null || first.Site?.Market != null))
+            {
+                html.Append($"<p>{Aliases.Location(first.SystemName, first.Place, first.Site?.Market)}</p>");
+            }
+            foreach (ActivityBlock part in parts)
+            {
+                string timing = parts.Count > 1 ? Period(part.First, part.Last) : "";
+                html.Append($"<p>{Join(VesselLabel(career, part.First), timing)}</p>");
+                PartDetails(html, career, part);
+            }
+        }
+    }
+
+    private static string Recorded(IEnumerable<decimal?> amounts)
+    {
+        decimal?[] values = amounts.ToArray();
+        if (values.All(v => v == null))
+        {
+            return "Amount unavailable";
+        }
+        return $"{values.Sum():N0} cr" + (values.Contains(null) ? " recorded (partial)" : "");
+    }
+
+    private static void IncomeDetails(StringBuilder html, ActivityBlock block)
+    {
+        foreach (var group in block.Items.GroupBy(a => new { a.Site, a.SystemName, a.Place, a.Description, a.Income!.Unit, a.Income.BrokerPercentage }))
+        {
+            Activity first = group.First();
+            string location = Aliases.Location(first.SystemName, first.Place, first.Site?.Market);
+            string? count = group.Key.Unit == null ? null : $"{group.Sum(a => a.Income!.Entries):N0} {group.Key.Unit}";
+            VoucherShare[] shares = group.SelectMany(a => a.Income!.Shares ?? []).ToArray();
+            bool breakdown = shares.Any(s => !string.IsNullOrWhiteSpace(s.Faction));
+            string? faction = !string.IsNullOrWhiteSpace(first.Description) ? Encode(first.Description)
+                : !breakdown && first.Kind is BondRedemption or BountyRedemption ? "Faction unavailable" : null;
+            html.Append($"<p>{Join(location, faction)}<br>{Join(count, Recorded(group.Select(a => a.Credits)))}");
+            if (group.Any(a => a.Income!.Bonus != null))
+            {
+                string label = first.Kind == Cartography ? "Discovery bonuses" : "Biological bonuses";
+                html.Append($"<br>{label} · {Recorded(group.Select(a => a.Income!.Bonus))}");
+            }
+            if (group.Key.BrokerPercentage is decimal rate)
+            {
+                html.Append($"<br>Broker percentage · {rate:0.######}%");
+            }
+            if (breakdown)
+            {
+                AppendShares(html, shares);
+            }
+            html.Append("</p>");
+        }
+    }
+
+    private static void AppendShares(StringBuilder html, VoucherShare[] shares)
+    {
+        foreach (var share in shares.GroupBy(s => s.Faction))
+        {
+            string name = string.IsNullOrWhiteSpace(share.Key) ? "Faction unavailable" : Encode(share.Key);
+            html.Append($"<br>{name} · {Recorded(share.Select(s => s.Amount))}");
+        }
+    }
+
+    internal static string VesselLabel(Career career, Activity item) => item.OnFoot ? "On foot" :
+        VesselReference(career, item.Evidence.Vessel, item.ShipLabel, item.Named);
+
+    private static void PartDetails(StringBuilder html, Career career, ActivityBlock block)
+    {
         switch (block.Type)
         {
-            case ActivityType.Missions:
+            case ActivityType.Equipment:
+                Equipment(html, block.Items);
+                break;
             case ActivityType.Mining:
-            case ActivityType.Gathering:
             case ActivityType.Services:
                 OperationsReport.Details(html, block);
                 break;
@@ -419,7 +544,7 @@ internal static class ActivityReport
             default:
                 foreach (Activity item in block.Items)
                 {
-                    string anchor = item.Kind is Acquisition or Sale or Naming or Destruction or Rebuy or Outfitting or ModuleChange ? $" id=\"{Anchor(item.Evidence.Source)}\"" : "";
+                    string anchor = item.Kind is Acquisition or Sale or Naming or Destruction or Rebuy ? $" id=\"{Anchor(item.Evidence.Source)}\"" : "";
                     string description = item.Kind == Destination
                         ? Join(Label(item.Kind), DestinationLabel(item, false))
                         : Encode(Detail(item.Kind, item.Description, item.Credits));
@@ -429,7 +554,56 @@ internal static class ActivityReport
                 }
                 break;
         }
-        html.Append("</details>");
+    }
+
+    private static void Equipment(StringBuilder html, List<Activity> items)
+    {
+        html.Append("<ul>");
+        for (int start = 0; start < items.Count;)
+        {
+            Activity first = items[start];
+            int end = start + 1;
+            while (first.Module is { Repeatable: true } && end < items.Count &&
+                items[end].Module == first.Module && items[end].Description == first.Description &&
+                items[end].Credits == first.Credits)
+            {
+                end++;
+            }
+            int count = end - start;
+            html.Append("<li>");
+            for (int i = start; i < end; i++)
+            {
+                html.Append($"<span id=\"{Anchor(items[i].Evidence.Source)}\"></span>");
+            }
+            string operation = first.Kind == Outfitting ? "Purchased " : "";
+            string quantity = count == 1 ? "" : $" × {count:N0}";
+            string cost = first.Credits == null ? "" : $" · {first.Credits * count:N0} cr";
+            html.Append($"{operation}{Encode(first.Description)}{quantity}{cost}");
+            if (first.Module is { Operation: not "ModuleSwap" } module)
+            {
+                string[] specifications = module.Models.Split(", ").Select(ModuleSpecification).OfType<string>().ToArray();
+                if (specifications.Length > 0)
+                {
+                    html.Append($" <small>{Encode(string.Join(" · ", specifications))}</small>");
+                }
+            }
+            html.Append("</li>");
+            start = end;
+        }
+        html.Append("</ul>");
+    }
+
+    private static string? ModuleSpecification(string model)
+    {
+        // Slot and module sizes can differ. Only an explicit rating supplies a letter.
+        Match size = Regex.Match(model, @"(?:^|_)size([1-9]\d*)(?=_|;| |$)", RegexOptions.IgnoreCase);
+        Match rating = Regex.Match(model, @" \(([A-Za-z])\)$");
+        if (!size.Success && !rating.Success)
+        {
+            return null;
+        }
+        return Join(size.Success ? $"Size {size.Groups[1].Value}" : null,
+            rating.Success ? $"Rating {rating.Groups[1].Value}" : null);
     }
 
     private static void Freight(StringBuilder html, ActivityBlock block, ActivityContext context)

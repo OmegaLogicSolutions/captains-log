@@ -1,9 +1,16 @@
+using System.Text.Json;
 using static CaptainLog.Chronicle.ActionKind;
 
 namespace CaptainLog.Chronicle;
 
 internal sealed partial class ActivityInterpreter
 {
+    private VoucherShare[]? VoucherShares() =>
+        Data.TryGetProperty("Factions", out JsonElement rows) && rows.ValueKind == JsonValueKind.Array
+            ? rows.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object)
+                .Select(row => new VoucherShare(Fields.Display(row, "Faction"), Number(row, "Amount"))).ToArray()
+            : null;
+
     private void ReadCombat()
     {
         if (Context.ConflictZone != null && !Context.Participated &&
@@ -48,7 +55,8 @@ internal sealed partial class ActivityInterpreter
                 break;
             case "RedeemVoucher" when Data.Text("Type")?.ToLowerInvariant() is "combatbond" or "bounty":
                 Add(Data.Text("Type")!.Equals("bounty", StringComparison.OrdinalIgnoreCase) ? BountyRedemption : BondRedemption,
-                    description: Fields.Display(Data, "Faction"), credits: Number(Data, "Amount"));
+                    description: Fields.Display(Data, "Faction"), credits: Number(Data, "Amount"),
+                    income: new(null, null, null, VoucherShares(), Number(Data, "BrokerPercentage")));
                 break;
             case "PVPKill":
                 Add(PlayerKill, Pilot);

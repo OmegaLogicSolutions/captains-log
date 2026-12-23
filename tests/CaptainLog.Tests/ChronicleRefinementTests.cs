@@ -115,6 +115,10 @@ public sealed partial class ChronicleTests
     [InlineData(8)]
     [InlineData(9)]
     [InlineData(10)]
+    [InlineData(11)]
+    [InlineData(12)]
+    [InlineData(13)]
+    [InlineData(14)]
     public void OlderVersionsCannotMixFinalizedPresentations(int version)
     {
         Write(1, 1, 1, Parent, Contract, Shutdown);
@@ -127,6 +131,6 @@ public sealed partial class ChronicleTests
         Assert.Equal(old, File.ReadAllBytes(State));
         UpdateResult result = ChronicleWorkspace.Update(settings, true, true, TextWriter.Null);
         Assert.Equal(old, File.ReadAllBytes(result.Backup!));
-        Assert.Equal(11, Run().Version);
+        Assert.Equal(15, Run().Version);
     }
 }

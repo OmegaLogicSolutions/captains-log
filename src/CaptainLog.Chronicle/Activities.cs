@@ -14,7 +14,13 @@ internal sealed record Activity(Evidence Evidence, int RouteIndex, ActionKind Ki
     string? SystemName, string? Place, string? Description, long? Quantity, decimal? Credits,
     long? Project, string? Commodity, PurchaseContext[]? Suppliers, bool OnFoot,
     bool Named, MarketSite? Site, Engagement? Engagement, Modification? Modification,
-    string? Support, string? Opponent, Discovery? FindingType = null, Work? Work = null);
+    string? Support, string? Opponent, Discovery? FindingType = null, Work? Work = null, ModuleEvidence? Module = null,
+    IncomeEvidence? Income = null);
+
+internal sealed record IncomeEvidence(int? Entries, string? Unit, decimal? Bonus, VoucherShare[]? Shares = null, decimal? BrokerPercentage = null);
+internal sealed record VoucherShare(string? Faction, decimal? Amount);
+
+internal sealed record ModuleEvidence(string Operation, string Models, bool Repeatable);
 
 internal sealed record Engagement(RecordSource Arrival, string Intensity);
 internal sealed record MarketSite(long? Market, string? Station, string? SystemName, string? Type);

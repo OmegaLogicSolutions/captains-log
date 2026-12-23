@@ -190,7 +190,12 @@ internal sealed partial class ActivityInterpreter
             mission = null;
         }
         WorkKind kind = Data.Text("UpdateType") == "Collect" ? DepotCollection : DepotDelivery;
+        string? commodity = CommodityKey(Data.Text("CargoType"));
+        // A collection introduces another possible source. Any transfer retires the hint.
+        PurchaseContext[]? candidates = Suppliers(commodity);
+        bool eligible = kind == DepotDelivery && !closed && Id("StartMarketID") is null or 0;
         Add(ActionKind.Operation, Pilot, DisplayName(Data, "CargoType"), amount,
+            commodity: commodity, suppliers: eligible ? candidates : null,
             work: new(kind, MissionId: id, Category: mission?.Category, Faction: mission?.Faction, DestinationLocation: mission?.DestinationLocation,
                 PriorAcceptance: mission?.Acceptance, OriginalObjective: mission?.OriginalObjective, AfterResolution: closed));
     }
